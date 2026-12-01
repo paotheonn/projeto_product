@@ -249,7 +249,7 @@ export function PromoWorkspace() {
 
   return (
     <div className="flex min-h-screen w-full bg-[var(--bg-canvas)]">
-      <aside className="hidden w-[248px] shrink-0 border-r border-[var(--border-default)] bg-[var(--bg-surface)] p-4 lg:flex lg:flex-col">
+      <aside className="hidden w-[248px] shrink-0 border-r border-[var(--border-default)] bg-[var(--bg-surface)] p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
         {renderSidebarContent()}
       </aside>
 
