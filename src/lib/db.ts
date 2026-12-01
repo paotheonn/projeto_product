@@ -518,17 +518,25 @@ export async function getDashboardMetrics(
 ): Promise<DashboardMetrics> {
   const all = await getAllData();
 
-  const matchesFilters = (row: {
-    lote_id: string;
-    cod_filial: string | null;
-    cod_produto: string | null;
-    data_inicio: string | null;
-    data_fim: string | null;
-  }) => {
+  const matchesFilters = (
+    row: {
+      lote_id: string;
+      cod_filial: string | null;
+      cod_produto: string | null;
+      data_inicio: string | null;
+      data_fim: string | null;
+    },
+    ignoreFilial = false
+  ) => {
     if (filters.loteId && filters.loteId !== "ALL" && row.lote_id !== filters.loteId) {
       return false;
     }
-    if (filters.filial && filters.filial !== "ALL" && row.cod_filial !== filters.filial) {
+    if (
+      !ignoreFilial &&
+      filters.filial &&
+      filters.filial !== "ALL" &&
+      row.cod_filial !== filters.filial
+    ) {
       return false;
     }
     if (filters.produto && filters.produto !== "ALL" && row.cod_produto !== filters.produto) {
@@ -543,10 +551,17 @@ export async function getDashboardMetrics(
     return true;
   };
 
-  const cadastradas = all.cadastradas.filter(matchesFilters);
-  const excecoes = all.excecoes.filter(matchesFilters);
+  const cadastradas = all.cadastradas.filter((r) => matchesFilters(r));
+  const excecoes = all.excecoes.filter((r) => matchesFilters(r));
   const revisao = excecoes.filter((e) => e.status === "REVISAO_HUMANA");
   const rejeitadas = excecoes.filter((e) => e.status === "REJEITADA");
+
+  const cadastradasAllFiliais = all.cadastradas.filter((r) =>
+    matchesFilters(r, true)
+  );
+  const excecoesAllFiliais = all.excecoes.filter((r) =>
+    matchesFilters(r, true)
+  );
 
   const recebidas = cadastradas.length + revisao.length + rejeitadas.length;
   const taxaAprovacao =
@@ -629,9 +644,11 @@ export async function getDashboardMetrics(
     filStats.set(key, cur);
   };
 
-  for (const c of cadastradas) bump(c.cod_filial, c.nome_filial, "cad");
-  for (const r of revisao) bump(r.cod_filial, r.nome_filial, "rev");
-  for (const j of rejeitadas) bump(j.cod_filial, j.nome_filial, "rej");
+  for (const c of cadastradasAllFiliais) bump(c.cod_filial, c.nome_filial, "cad");
+  for (const e of excecoesAllFiliais) {
+    if (e.status === "REVISAO_HUMANA") bump(e.cod_filial, e.nome_filial, "rev");
+    else if (e.status === "REJEITADA") bump(e.cod_filial, e.nome_filial, "rej");
+  }
 
   const errosPorFilial = [...filStats.entries()]
     .filter(([cod]) => filByCode.get(cod)?.situacao === "ativa")

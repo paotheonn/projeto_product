@@ -502,7 +502,7 @@ export function DashboardView({
 
           {/* Bottom Business Insight: Taxa de problemas por filial */}
           <div className="overflow-hidden rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
-            <div className="flex flex-col gap-1 border-b border-[var(--border-default)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 border-b border-[var(--border-default)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-[16px] leading-[24px] font-semibold text-[var(--text-primary)]">
                   Filiais com maior taxa de problemas
@@ -511,12 +511,21 @@ export function DashboardView({
                   Clique em uma loja para filtrar os indicadores acima por unidade
                 </p>
               </div>
+              {filters.filial && filters.filial !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => onFiltersChange({ ...filters, filial: "ALL" })}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] sm:self-auto"
+                >
+                  Mostrar todas as filiais
+                </button>
+              )}
             </div>
 
             <div className="overflow-x-auto">
               <div className="min-w-[680px]">
                 <div className="flex items-center gap-4 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-2.5 text-[13px] font-medium text-[var(--text-secondary)]">
-                  <div className="w-[240px] shrink-0">Filial</div>
+                  <div className="w-[260px] shrink-0">Filial</div>
                   <div className="w-[90px] shrink-0 text-right">Recebidas</div>
                   <div className="w-[100px] shrink-0 text-right">Cadastradas</div>
                   <div className="w-[88px] shrink-0 text-right">Revisão</div>
@@ -525,6 +534,7 @@ export function DashboardView({
                 </div>
 
                 {(metrics?.errosPorFilial ?? []).map((f) => {
+                  const isSelected = filters.filial === f.cod_filial;
                   const barColor =
                     f.taxaProblema >= 60
                       ? "bg-[var(--status-danger)]"
@@ -541,19 +551,25 @@ export function DashboardView({
                     <button
                       key={f.cod_filial}
                       type="button"
-                      onClick={() =>
-                        onFiltersChange({
-                          ...filters,
-                          filial:
-                            filters.filial === f.cod_filial
-                              ? "ALL"
-                              : f.cod_filial,
-                        })
-                      }
-                      className="flex w-full cursor-pointer items-center gap-4 border-b border-[var(--border-default)] px-6 py-3 text-left transition-[background-color] duration-150 last:border-b-0 hover:bg-[var(--bg-hover)]"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        if (!isSelected) {
+                          onFiltersChange({ ...filters, filial: f.cod_filial });
+                        }
+                      }}
+                      className={`flex w-full cursor-pointer items-center gap-4 border-b border-[var(--border-default)] px-6 py-3 text-left transition-[background-color] duration-150 last:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-primary)] ${
+                        isSelected
+                          ? "bg-[var(--brand-primary-tint)]"
+                          : "hover:bg-[var(--bg-hover)]"
+                      }`}
                     >
-                      <div className="w-[240px] shrink-0 text-[14px] font-semibold text-[var(--text-primary)]">
-                        {f.nome}
+                      <div className="flex w-[260px] shrink-0 items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
+                        <span className="truncate">{f.nome}</span>
+                        {isSelected && (
+                          <span className="shrink-0 rounded-full bg-[var(--brand-primary)] px-2 py-0.5 text-[11px] font-semibold text-white">
+                            Filtrada
+                          </span>
+                        )}
                       </div>
                       <div className="w-[90px] shrink-0 text-right text-[14px] text-[var(--text-primary)] tabular-nums">
                         {f.recebidas}
