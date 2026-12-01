@@ -364,7 +364,8 @@ export function ImportView({
   ) => {
     if (!staged) return;
     const finalCod =
-      (edits?.cod_produto ?? item.cod_produto ?? "").trim() || "SEM_COD";
+      (edits?.cod_produto ?? item.cod_produto ?? item.cod_produto_sugerido ?? "").trim() ||
+      "SEM_COD";
     const prod = produtoMap.get(finalCod);
     const finalPreco =
       edits?.preco_promocional !== undefined
@@ -434,7 +435,7 @@ export function ImportView({
 
   const openEditStagedModal = (item: StagedExcecao) => {
     setEditingStaged(item);
-    setEditCodProduto(item.cod_produto || "");
+    setEditCodProduto(item.cod_produto || item.cod_produto_sugerido || "");
     setEditPreco(
       item.preco_promocional !== null ? String(item.preco_promocional) : ""
     );

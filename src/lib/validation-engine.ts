@@ -267,17 +267,21 @@ export function runValidationEngine(
         origem: "regra_fixa",
       });
     }
-    if (filial && !filialByCode.has(filial) && aiFb?.cod_filial) {
-      const fbFil = aiFb.cod_filial.trim().toUpperCase();
-      if (filialByCode.has(fbFil)) {
-        normNotes.push({
-          campo: "filial",
-          original: raw.filial,
-          normalizado: fbFil,
-          origem: "ia",
-        });
-        filial = fbFil;
-        usedAiFallback = true;
+    if (filial && !filialByCode.has(filial)) {
+      if (aiFb?.cod_filial) {
+        const fbFil = aiFb.cod_filial.trim().toUpperCase();
+        if (filialByCode.has(fbFil)) {
+          normNotes.push({
+            campo: "filial",
+            original: raw.filial,
+            normalizado: fbFil,
+            origem: "ia",
+          });
+          filial = fbFil;
+          usedAiFallback = true;
+        }
+      } else if (!/^F[0-9A-Z]{1,2}$/i.test(filial)) {
+        camposPendentes.push("filial");
       }
     }
 
