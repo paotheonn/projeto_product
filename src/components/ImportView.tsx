@@ -34,6 +34,7 @@ import {
 } from "@/lib/format";
 import { DatePicker } from "./DatePicker";
 import { SelectDropdown } from "./SelectDropdown";
+import { AiAnalyzingState } from "./AiAnalyzingState";
 
 type StagedCadastrada = Omit<PromocaoCadastrada, "id" | "lote_id" | "criado_em"> & {
   _tempId: string;
@@ -1895,52 +1896,49 @@ export function ImportView({
                 if (f) handleFilePicked(f);
               }}
               className={`flex flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed px-6 py-10 text-center transition-colors duration-150 ${
-                dragActive
+                dragActive || (analyzing && !selectedFile)
                   ? "border-[var(--brand-primary)] bg-[var(--brand-primary-tint)]"
                   : "border-[#CBD5D0] bg-[var(--bg-subtle)]"
               }`}
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--brand-primary)]">
-                <Upload className="h-5 w-5 stroke-[1.75]" />
-              </div>
+              {analyzing && !selectedFile ? (
+                <AiAnalyzingState />
+              ) : (
+                <>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--brand-primary)]">
+                    <Upload className="h-5 w-5 stroke-[1.75]" />
+                  </div>
 
-              <div className="flex flex-col gap-1">
-                <p className="text-[15px] font-semibold text-[var(--text-primary)]">
-                  Arraste sua planilha Excel (.xlsx) ou CSV (.csv) aqui
-                </p>
-                <p className="text-[13px] text-[var(--text-tertiary)]">
-                  Você verá a prévia completa e poderá corrigir alertas antes de confirmar a importação
-                </p>
-              </div>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-[15px] font-semibold text-[var(--text-primary)]">
+                      Arraste sua planilha Excel (.xlsx) ou CSV (.csv) aqui
+                    </p>
+                    <p className="text-[13px] text-[var(--text-tertiary)]">
+                      Você verá a prévia completa e poderá corrigir alertas antes de confirmar a importação
+                    </p>
+                  </div>
 
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-button)] hover:bg-[var(--bg-hover)]"
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-[var(--brand-primary)]" />
-                  Selecionar arquivo
-                </button>
-
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={handleAnalyzeSample}
-                  className="cursor-pointer px-2 text-[13px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] disabled:cursor-wait"
-                >
-                  {analyzing ? (
-                    <span
-                      className="t-shimmer t-shimmer-brand"
-                      data-text="Analisando com IA..."
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-button)] hover:bg-[var(--bg-hover)]"
                     >
-                      Analisando com IA...
-                    </span>
-                  ) : (
-                    "Ou testar com a planilha da semana (150 linhas)"
-                  )}
-                </button>
-              </div>
+                      <FileSpreadsheet className="h-4 w-4 text-[var(--brand-primary)]" />
+                      Selecionar arquivo
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={analyzing}
+                      onClick={handleAnalyzeSample}
+                      className="cursor-pointer px-2 text-[13px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] disabled:cursor-wait"
+                    >
+                      Ou testar com a planilha da semana (150 linhas)
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Subtle reference date control */}
@@ -2182,17 +2180,7 @@ export function ImportView({
                 </p>
               )}
 
-              {analyzing && (
-                <div className="flex items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[13px]">
-                  <Sparkles className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
-                  <span
-                    className="t-shimmer t-shimmer-brand font-medium"
-                    data-text="Validando regras e interpretando campos fora do padrão com IA..."
-                  >
-                    Validando regras e interpretando campos fora do padrão com IA...
-                  </span>
-                </div>
-              )}
+              {analyzing && <AiAnalyzingState compact />}
             </div>
 
             {/* Footer */}
@@ -2221,7 +2209,11 @@ export function ImportView({
                   onClick={handleAnalyzeFile}
                   className="t-learn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-button)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-95"
                 >
-                  <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
+                  <Sparkles
+                    className={`h-3.5 w-3.5 stroke-[2] ${
+                      analyzing ? "t-ai-orb-icon" : ""
+                    }`}
+                  />
                   {analyzing ? (
                     <span
                       className="t-shimmer"

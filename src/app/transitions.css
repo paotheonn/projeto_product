@@ -93,6 +93,23 @@
   --learn-in: 250ms;
   --learn-out: 200ms;
   --learn-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 28 · Thinking states */
+  --think-hold: 1800ms;
+  --think-swap: 150ms;
+  --think-gap: 50ms;
+  --think-distance: 8px;
+  --think-blur: 2px;
+  --think-shimmer: 2000ms;
+  --think-base: rgba(24, 79, 168, 0.62);
+  --think-highlight: #184fa8;
+  --think-ease: ease-in-out;
+
+  /* 31 · Matrix dot loader */
+  --matrix-cycle: 1200ms;
+  --matrix-base: rgba(24, 79, 168, 0.2);
+  --matrix-active: #184fa8;
+  --matrix-ease: ease-in-out;
 }
 
 /* ── 05 · Menu dropdown ────────────────────────────────────────────────── */
@@ -322,6 +339,126 @@
   transition: width var(--duration-slow) var(--ease-smooth-out);
 }
 
+/* ── 28 · Thinking states (cycling AI narration + shimmer) ─────────────── */
+.t-think {
+  position: relative;
+  display: inline-block;
+  text-align: left;
+}
+.t-think-sizer {
+  display: block;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.t-think-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: block;
+  color: var(--think-base);
+  white-space: nowrap;
+  transform: translateY(0);
+  filter: blur(0);
+  opacity: 1;
+  transition:
+    transform var(--think-swap) var(--think-ease),
+    filter var(--think-swap) var(--think-ease),
+    opacity var(--think-swap) var(--think-ease);
+  will-change: transform, filter, opacity;
+}
+.t-think-text::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 40%,
+    var(--think-highlight) 50%,
+    transparent 60%,
+    transparent 100%
+  );
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: t-think-shimmer var(--think-shimmer) linear infinite;
+}
+@keyframes t-think-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+.t-think-text.is-exit {
+  transform: translateY(calc(var(--think-distance) * -1));
+  filter: blur(var(--think-blur));
+  opacity: 0;
+}
+.t-think-text.is-enter-start {
+  transition: none;
+  transform: translateY(var(--think-distance));
+  filter: blur(var(--think-blur));
+  opacity: 0;
+}
+
+/* ── 31 · Matrix dot loader ────────────────────────────────────────────── */
+.t-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, 3px);
+  grid-auto-rows: 3px;
+  gap: 2.5px;
+}
+.t-matrix i {
+  display: block;
+  border-radius: 9999px;
+  background: var(--matrix-base);
+  animation: t-matrix-pulse var(--matrix-cycle) var(--matrix-ease) infinite;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+.t-matrix i.is-gap {
+  visibility: hidden;
+  animation: none;
+}
+@keyframes t-matrix-pulse {
+  0%, 45%, 100% { background-color: var(--matrix-base); }
+  15%           { background-color: var(--matrix-active); }
+}
+
+/* ── Pulsing AI Sparkles Orb ───────────────────────────────────────────── */
+.t-ai-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.t-ai-orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--brand-primary);
+  opacity: 0;
+  pointer-events: none;
+  animation: t-ai-ring-pulse 1800ms var(--ease-smooth-out) infinite;
+}
+.t-ai-orb-ring-2 {
+  animation-delay: 650ms;
+}
+.t-ai-orb-icon {
+  animation: t-ai-breathe 1800ms var(--ease-in-out) infinite;
+}
+@keyframes t-ai-ring-pulse {
+  0%   { transform: scale(0.95); opacity: 0.55; }
+  75%  { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes t-ai-breathe {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50%      { transform: scale(1.12) rotate(8deg); }
+}
+
 /* ── Accessibility guard (required by transitions.dev) ─────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .t-dropdown,
@@ -331,12 +468,17 @@
   .t-tt-bubble,
   .t-toast,
   .t-learn-arrow,
-  .t-bar-fill {
+  .t-bar-fill,
+  .t-think-text {
     transition: none !important;
   }
   .t-view-enter,
   .t-input,
-  .t-shimmer::before {
+  .t-shimmer::before,
+  .t-think-text::before,
+  .t-matrix i,
+  .t-ai-orb-ring,
+  .t-ai-orb-icon {
     animation: none !important;
     filter: none !important;
     transform: none !important;
