@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   Pencil,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -822,10 +823,18 @@ export function ImportView({
           {stagedTab === "resumo" ? (
             <div className="flex flex-col gap-5 p-5">
               {staged.resumoIa && (
-                <div className="flex flex-col gap-1 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3.5">
-                  <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-                    Diagnóstico rápido da planilha
-                  </span>
+                <div className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
+                      <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
+                    </span>
+                    <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                      Diagnóstico rápido da planilha
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-[var(--brand-primary-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)]">
+                      IA
+                    </span>
+                  </div>
                   <p className="max-w-[78ch] text-[14px] leading-[22px] text-[var(--text-secondary)]">
                     {staged.resumoIa}
                   </p>
@@ -993,10 +1002,32 @@ export function ImportView({
                             </div>
 
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
-                              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--status-warning-tint)] px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-[var(--status-warning)]">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]" />
-                                {item.motivo_principal}
-                              </span>
+                              {(() => {
+                                const isAiItem =
+                                  item.motivo_principal ===
+                                    "Formato interpretado por IA" ||
+                                  item.motivo_principal ===
+                                    "Código vazio com sugestão" ||
+                                  item.normalizacoes.some(
+                                    (n) => n.origem === "ia"
+                                  );
+                                return (
+                                  <span
+                                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap ${
+                                      isAiItem
+                                        ? "bg-[var(--status-info-tint)] text-[var(--status-info)]"
+                                        : "bg-[var(--status-warning-tint)] text-[var(--status-warning)]"
+                                    }`}
+                                  >
+                                    {isAiItem ? (
+                                      <Sparkles className="h-3 w-3 shrink-0 stroke-[2]" />
+                                    ) : (
+                                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]" />
+                                    )}
+                                    {item.motivo_principal}
+                                  </span>
+                                );
+                              })()}
                               <p className="text-[13px] leading-[18px] text-[var(--text-secondary)]">
                                 {item.explicacao_ia}
                               </p>
@@ -1571,10 +1602,18 @@ export function ImportView({
 
         {/* Executive Summary */}
         {savedSummary.resumoIa && (
-          <div className="flex flex-col gap-1 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-4">
-            <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-              Diagnóstico rápido da planilha
-            </span>
+          <div className="flex flex-col gap-1.5 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
+                <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
+              </span>
+              <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                Diagnóstico rápido da planilha
+              </span>
+              <span className="inline-flex items-center rounded-full bg-[var(--brand-primary-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)]">
+                IA
+              </span>
+            </div>
             <p className="max-w-[78ch] text-[14px] leading-[22px] text-[var(--text-secondary)]">
               {savedSummary.resumoIa}
             </p>

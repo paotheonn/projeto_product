@@ -8,6 +8,7 @@ import {
   Download,
   Pencil,
   Search,
+  Sparkles,
   X,
 } from "lucide-react";
 import type {
@@ -515,15 +516,20 @@ export function TriagemView({
                                     : "bg-[var(--status-warning-tint)] text-[var(--status-warning)]"
                               }`}
                             >
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                  !isReview
-                                    ? "bg-[var(--status-danger)]"
-                                    : isSuggestion
-                                      ? "bg-[var(--status-info)]"
+                              {isSuggestion ||
+                              e.motivo_principal ===
+                                "Formato interpretado por IA" ||
+                              e.normalizacoes.some((n) => n.origem === "ia") ? (
+                                <Sparkles className="h-3 w-3 shrink-0 stroke-[2]" />
+                              ) : (
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    !isReview
+                                      ? "bg-[var(--status-danger)]"
                                       : "bg-[var(--status-warning)]"
-                                }`}
-                              />
+                                  }`}
+                                />
+                              )}
                               {e.motivo_principal}
                             </span>
                             {e.todos_motivos.length > 1 && (

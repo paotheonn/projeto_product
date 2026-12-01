@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChevronRight,
   Download,
+  Sparkles,
   Upload,
 } from "lucide-react";
 import type { DashboardFilters, DashboardMetrics } from "@/types/promo";
@@ -334,10 +335,18 @@ export function DashboardView({
 
           {/* Executive Summary from AI (plain business Portuguese) */}
           {activeLote?.resumo_ia && (
-            <div className="flex flex-col gap-1 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-4">
-              <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-                Resumo da análise
-              </span>
+            <div className="flex flex-col gap-1.5 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-4">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
+                  <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
+                </span>
+                <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                  Resumo da análise
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-primary-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)]">
+                  IA
+                </span>
+              </div>
               <p className="max-w-[78ch] text-[14px] leading-[22px] text-[var(--text-secondary)]">
                 {activeLote.resumo_ia}
               </p>
