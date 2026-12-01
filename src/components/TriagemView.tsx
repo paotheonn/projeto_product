@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronLeft,
@@ -749,8 +750,10 @@ export function TriagemView({
       )}
 
       {/* Modal: Corrigir e aprovar item de Revisão Humana (transitions.dev 06-modal) */}
-      {editingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {editingItem &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
               modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
@@ -938,8 +941,9 @@ export function TriagemView({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -1338,8 +1339,10 @@ export function ImportView({
         </div>
 
         {/* Edit Modal inside Staging Preview (transitions.dev 06-modal) */}
-        {editingStaged && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        {editingStaged &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
               className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
                 modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
@@ -1522,8 +1525,9 @@ export function ImportView({
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          </div>,
+          document.body
+          )}
       </div>
     );
   }
@@ -2075,8 +2079,11 @@ export function ImportView({
       </div>
 
       {/* Modal: Pré-análise da planilha antes de rodar a IA (transitions.dev 06-modal) */}
-      {selectedFile && previewRows.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {selectedFile &&
+        previewRows.length > 0 &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
               preModalOpen ? "is-open" : preModalClosing ? "is-closing" : ""
@@ -2231,8 +2238,9 @@ export function ImportView({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
     </div>
   );
 }

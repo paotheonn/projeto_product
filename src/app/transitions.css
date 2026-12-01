@@ -193,13 +193,12 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: none;
+    filter: none;
   }
 }
 .t-view-enter {
-  animation: t-view-in var(--page-slide-dur) var(--page-slide-ease) both;
-  will-change: opacity, transform, filter;
+  animation: t-view-in var(--page-slide-dur) var(--page-slide-ease) backwards;
 }
 
 /* ── 12 · Error state shake ────────────────────────────────────────────── */
