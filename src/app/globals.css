@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f6f8f7;
+  --bg-hover: #f0f3f1;
+  --bg-disabled: #eef1ef;
+  --border-default: #e6eae8;
+  --border-strong: #8a958f;
+  --text-primary: #0f1714;
+  --text-secondary: #4b5852;
+  --text-tertiary: #6b7771;
+  --text-on-brand: #ffffff;
+  --brand-primary: #047857;
+  --brand-primary-hover: #065f46;
+  --brand-tint: #ecfdf5;
+  --hero-bg: #064e3b;
+  --hero-raised: #0a5f49;
+  --hero-border: #1f6a54;
+  --hero-text: #ffffff;
+  --hero-text-muted: #a7f3d0;
+  --status-success: #047857;
+  --status-success-tint: #ecfdf5;
+  --status-warning: #93590a;
+  --status-warning-tint: #fef6e7;
+  --status-danger: #b42318;
+  --status-danger-tint: #fef0ee;
+  --status-danger-hover: #912018;
+  --status-info: #1d5fbf;
+  --status-info-tint: #eef4fe;
+  --chart-grid: #eef1ef;
+  --shadow-button: 0px 1px 2px rgba(15, 23, 20, 0.08);
+  --shadow-popover: 0px 2px 6px rgba(15, 23, 20, 0.06), 0px 8px 24px -4px rgba(15, 23, 20, 0.1);
+}
+
+@theme inline {
+  --font-sans: var(--font-instrument-sans), "Instrument Sans", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-instrument-sans), "Instrument Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
