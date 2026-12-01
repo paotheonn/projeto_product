@@ -10,9 +10,6 @@ const AI_STEPS = [
   "Gerando diagnóstico executivo da planilha...",
 ];
 
-const TWINKLE_ORDER = [7, 2, 11, 5, 14, 9, 0, 12, 3, 15, 6, 10, 13, 1, 8, 4];
-const CORNERS = new Set([0, 3, 12, 15]);
-
 interface AiAnalyzingStateProps {
   compact?: boolean;
 }
@@ -53,22 +50,9 @@ export function AiAnalyzingState({ compact = false }: AiAnalyzingStateProps) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <span className="text-[12px] font-semibold text-[var(--brand-primary)]">
-              IA analisando planilha
-            </span>
-            <div className="t-matrix" aria-hidden="true">
-              {TWINKLE_ORDER.map((order, i) => (
-                <i
-                  key={i}
-                  className={CORNERS.has(i) ? "is-gap" : undefined}
-                  style={{
-                    animationDelay: `${Math.round(order * (1100 / 16))}ms`,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
+          <span className="text-[12px] font-semibold text-[var(--brand-primary)]">
+            IA analisando planilha
+          </span>
 
           <span
             className="t-think text-[13px] leading-[18px] font-medium"
@@ -108,22 +92,9 @@ export function AiAnalyzingState({ compact = false }: AiAnalyzingStateProps) {
       </div>
 
       <div className="flex flex-col items-center gap-1.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[15px] font-semibold text-[var(--text-primary)]">
-            IA analisando planilha
-          </span>
-          <div className="t-matrix" aria-hidden="true">
-            {TWINKLE_ORDER.map((order, i) => (
-              <i
-                key={i}
-                className={CORNERS.has(i) ? "is-gap" : undefined}
-                style={{
-                  animationDelay: `${Math.round(order * (1100 / 16))}ms`,
-                }}
-              />
-            ))}
-          </div>
-        </div>
+        <span className="text-[15px] font-semibold text-[var(--text-primary)]">
+          IA analisando planilha
+        </span>
 
         <span
           className="t-think text-center text-[13px] leading-[18px] font-medium"
