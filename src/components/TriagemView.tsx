@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Download, Pencil, Search, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Pencil,
+  Search,
+  X,
+} from "lucide-react";
 import type {
   Produto,
   PromocaoCadastrada,
@@ -585,20 +593,61 @@ export function TriagemView({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 cursor-pointer rounded-[6px] border border-[var(--border-default)] px-2.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-button)] transition-colors duration-150 hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-tertiary)] disabled:shadow-none"
                 >
+                  <ChevronLeft className="h-3.5 w-3.5" />
                   Anterior
                 </button>
-                <span className="px-2 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums">
+
+                <div className="hidden items-center gap-1 sm:flex">
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                    .filter(
+                      (p) =>
+                        totalPages <= 7 ||
+                        p === 1 ||
+                        p === totalPages ||
+                        Math.abs(p - safePage) <= 1
+                    )
+                    .map((p, idx, arr) => {
+                      const prev = arr[idx - 1];
+                      const showEllipsis = prev && p - prev > 1;
+                      const isCurrent = p === safePage;
+                      return (
+                        <span key={p} className="flex items-center gap-1">
+                          {showEllipsis && (
+                            <span className="px-1 text-[13px] text-[var(--text-tertiary)]">
+                              ...
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setPage(p)}
+                            aria-current={isCurrent ? "page" : undefined}
+                            className={`h-8 min-w-[32px] cursor-pointer rounded-[7px] px-2 text-[13px] tabular-nums transition-colors duration-150 ${
+                              isCurrent
+                                ? "border border-[var(--brand-primary)]/30 bg-[var(--brand-primary-tint)] font-semibold text-[var(--brand-primary)]"
+                                : "font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        </span>
+                      );
+                    })}
+                </div>
+
+                <span className="px-2 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums sm:hidden">
                   {safePage} / {totalPages}
                 </span>
+
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="h-8 cursor-pointer rounded-[6px] border border-[var(--border-default)] px-2.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--brand-primary)] px-3 text-[13px] font-semibold text-white shadow-[var(--shadow-button)] transition-colors duration-150 hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:border disabled:border-[var(--border-default)] disabled:bg-[var(--bg-subtle)] disabled:font-medium disabled:text-[var(--text-tertiary)] disabled:shadow-none"
                 >
                   Próxima
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
