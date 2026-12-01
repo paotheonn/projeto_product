@@ -9,6 +9,7 @@ import {
 import type { DashboardFilters, DashboardMetrics } from "@/types/promo";
 import { formatDateBr, formatPct } from "@/lib/format";
 import { SelectDropdown } from "./SelectDropdown";
+import { DatePicker } from "./DatePicker";
 
 interface DashboardViewProps {
   metrics: DashboardMetrics | null;
@@ -165,29 +166,20 @@ export function DashboardView({
               ]}
             />
 
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-[#CFD7D3] hover:bg-[var(--bg-hover)]">
-              <span className="text-[var(--text-tertiary)]">De</span>
-              <input
-                type="date"
-                value={filters.dataInicio || ""}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dataInicio: e.target.value })
-                }
-                className="cursor-pointer bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
-              />
-            </label>
+            <DatePicker
+              prefix="De"
+              value={filters.dataInicio || ""}
+              onChange={(val) =>
+                onFiltersChange({ ...filters, dataInicio: val })
+              }
+            />
 
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-[#CFD7D3] hover:bg-[var(--bg-hover)]">
-              <span className="text-[var(--text-tertiary)]">Até</span>
-              <input
-                type="date"
-                value={filters.dataFim || ""}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, dataFim: e.target.value })
-                }
-                className="cursor-pointer bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
-              />
-            </label>
+            <DatePicker
+              prefix="Até"
+              value={filters.dataFim || ""}
+              onChange={(val) => onFiltersChange({ ...filters, dataFim: val })}
+              align="right"
+            />
 
             {(metrics?.lotes.length ?? 0) > 1 && (
               <SelectDropdown

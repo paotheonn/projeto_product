@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -19,6 +18,7 @@ import type {
   RawPromoRow,
 } from "@/types/promo";
 import { formatDateBr, formatPct } from "@/lib/format";
+import { DatePicker } from "./DatePicker";
 
 interface ImportSummaryData {
   loteId: string;
@@ -540,17 +540,20 @@ export function ImportView({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--text-tertiary)]">
               <span>Formatos aceitos: Excel (.xlsx, .xls) e CSV (UTF-8)</span>
               {editingDateRef ? (
-                <label className="flex items-center gap-2 text-[var(--text-secondary)]">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>Referência:</span>
-                  <input
-                    type="date"
+                <div className="flex items-center gap-2">
+                  <DatePicker
+                    prefix="Data base"
                     value={dataReferencia}
-                    onChange={(e) => setDataReferencia(e.target.value)}
-                    onBlur={() => setEditingDateRef(false)}
-                    className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 text-[13px] font-medium text-[var(--text-primary)] outline-none tabular-nums"
+                    onChange={(val) => {
+                      if (val) setDataReferencia(val);
+                      setEditingDateRef(false);
+                    }}
+                    clearable={false}
+                    align="right"
+                    placement="top"
+                    defaultMonthIso="2026-11-30"
                   />
-                </label>
+                </div>
               ) : (
                 <button
                   type="button"

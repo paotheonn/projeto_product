@@ -18,6 +18,7 @@ import type {
 import type { ReviewEdits } from "@/lib/db";
 import { formatBrl, formatPct, formatShortDateBr } from "@/lib/format";
 import { SelectDropdown } from "./SelectDropdown";
+import { DatePicker } from "./DatePicker";
 
 export type TriagemTab = "cadastradas" | "revisao" | "rejeitadas";
 
@@ -759,19 +760,21 @@ export function TriagemView({
 
               {/* Datas */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-[13px]">
+                <div className="flex flex-col gap-1.5 text-[13px]">
                   <span className="font-medium text-[var(--text-primary)]">
                     Data de início
                   </span>
-                  <input
-                    type="date"
+                  <DatePicker
                     value={editDataInicio}
-                    onChange={(e) => setEditDataInicio(e.target.value)}
-                    className="h-10 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)]"
+                    onChange={setEditDataInicio}
+                    clearable={false}
+                    size="md"
+                    fullWidth
+                    placement="top"
                   />
-                </label>
+                </div>
 
-                <label className="flex flex-col gap-1.5 text-[13px]">
+                <div className="flex flex-col gap-1.5 text-[13px]">
                   <span className="font-medium text-[var(--text-primary)]">
                     Data de fim{" "}
                     {editDuration !== null && editDuration >= 0 && (
@@ -780,13 +783,16 @@ export function TriagemView({
                       </span>
                     )}
                   </span>
-                  <input
-                    type="date"
+                  <DatePicker
                     value={editDataFim}
-                    onChange={(e) => setEditDataFim(e.target.value)}
-                    className="h-10 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)]"
+                    onChange={setEditDataFim}
+                    clearable={false}
+                    size="md"
+                    fullWidth
+                    align="right"
+                    placement="top"
                   />
-                </label>
+                </div>
               </div>
 
               {editError && (
