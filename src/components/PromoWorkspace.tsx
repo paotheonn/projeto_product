@@ -336,6 +336,7 @@ export function PromoWorkspace() {
               cadastradas={cadastradas}
               revisao={revisao}
               rejeitadas={rejeitadas}
+              produtos={metrics?.produtos ?? []}
               onImportSuccess={handleImportSuccess}
               onDeleteLote={handleDeleteLote}
               onSelectLoteAndOpen={handleSelectLoteAndOpen}
