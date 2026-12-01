@@ -674,13 +674,7 @@ export function ImportView({
       <div key="staged-preview" className="t-view-enter flex flex-col gap-6">
         {/* Staging Top Bar */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-warning-tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--status-warning)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]" />
-                Prévia da importação · nada foi gravado ainda
-              </span>
-            </div>
+          <div className="flex flex-col gap-1">
             <h1 className="text-[28px] leading-[36px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               Revisar antes de importar
             </h1>
