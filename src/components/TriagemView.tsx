@@ -669,7 +669,7 @@ export function TriagemView({
       {editingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#0F1714]/45"
+            className="fixed inset-0 bg-[#0F172A]/45"
             onClick={() => setEditingItem(null)}
           />
           <div

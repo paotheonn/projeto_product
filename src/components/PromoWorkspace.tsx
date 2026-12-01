@@ -256,7 +256,7 @@ export function PromoWorkspace() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#0F1714]/45"
+            className="fixed inset-0 bg-[#0F172A]/45"
             onClick={() => setMobileNavOpen(false)}
           />
           <div className="relative z-10 flex w-[260px] flex-col bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-popover)]">
@@ -349,7 +349,7 @@ export function PromoWorkspace() {
       {toast && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-50 rounded-[10px] bg-[#0F1714] px-4 py-3 text-[14px] font-medium text-white shadow-[var(--shadow-popover)]"
+          className="fixed right-5 bottom-5 z-50 rounded-[10px] bg-[#0F172A] px-4 py-3 text-[14px] font-medium text-white shadow-[var(--shadow-popover)]"
         >
           {toast}
         </div>
