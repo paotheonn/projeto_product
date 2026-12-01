@@ -9,6 +9,7 @@ import type {
 } from "@/types/promo";
 import type { ReviewEdits } from "@/lib/db";
 import { formatBrl, formatPct, formatShortDateBr } from "@/lib/format";
+import { SelectDropdown } from "./SelectDropdown";
 
 export type TriagemTab = "cadastradas" | "revisao" | "rejeitadas";
 
@@ -222,7 +223,7 @@ export function TriagemView({
           </button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
+        <div className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
           {/* Commerza Tabs */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] px-5">
             <div className="flex items-center gap-6 overflow-x-auto">
@@ -309,21 +310,23 @@ export function TriagemView({
 
             <div className="flex items-center gap-2">
               {activeTab !== "cadastradas" && availableMotivos.length > 0 && (
-                <select
+                <SelectDropdown
                   value={motivoFilter || "ALL"}
-                  onChange={(e) => {
-                    onMotivoFilterChange(e.target.value);
+                  onChange={(val) => {
+                    onMotivoFilterChange(val);
                     setPage(1);
                   }}
-                  className="h-9 cursor-pointer rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] outline-none"
-                >
-                  <option value="ALL">Todos os motivos</option>
-                  {availableMotivos.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  align="right"
+                  triggerClassName="min-w-[200px] max-w-[260px]"
+                  menuWidthClassName="min-w-[250px]"
+                  options={[
+                    { value: "ALL", label: "Todos os motivos" },
+                    ...availableMotivos.map((m) => ({
+                      value: m,
+                      label: m,
+                    })),
+                  ]}
+                />
               )}
             </div>
           </div>
@@ -613,7 +616,7 @@ export function TriagemView({
           <div
             role="dialog"
             aria-modal="true"
-            className="relative z-10 flex w-full max-w-[540px] flex-col overflow-hidden rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]"
+            className="relative z-10 flex w-full max-w-[540px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-6 py-4">
               <div className="flex flex-col gap-0.5">
@@ -643,23 +646,25 @@ export function TriagemView({
               </div>
 
               {/* Produto */}
-              <label className="flex flex-col gap-1.5 text-[13px]">
+              <div className="flex flex-col gap-1.5 text-[13px]">
                 <span className="font-medium text-[var(--text-primary)]">
                   Produto no catálogo
                 </span>
-                <select
+                <SelectDropdown
                   value={editCodProduto}
-                  onChange={(e) => setEditCodProduto(e.target.value)}
-                  className="h-10 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[14px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
-                >
-                  <option value="">Selecione um produto...</option>
-                  {produtos.map((p) => (
-                    <option key={p.cod_produto} value={p.cod_produto}>
-                      {p.cod_produto} · {p.descricao} (atual {formatBrl(p.preco_atual)} | custo {formatBrl(p.custo)})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={setEditCodProduto}
+                  placeholder="Selecione um produto..."
+                  searchable
+                  searchPlaceholder="Buscar código ou nome do produto..."
+                  size="md"
+                  fullWidth
+                  options={produtos.map((p) => ({
+                    value: p.cod_produto,
+                    label: `${p.cod_produto} · ${p.descricao}`,
+                    description: `Atual ${formatBrl(p.preco_atual)} · Custo ${formatBrl(p.custo)} · ${p.categoria}`,
+                  }))}
+                />
+              </div>
 
               {/* Preço promocional + live margin simulation */}
               <div className="flex flex-col gap-1.5">
@@ -742,7 +747,7 @@ export function TriagemView({
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-3.5">
+            <div className="flex items-center justify-between gap-3 rounded-b-[12px] border-t border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-3.5">
               <button
                 type="button"
                 disabled={busyId === editingItem.id}

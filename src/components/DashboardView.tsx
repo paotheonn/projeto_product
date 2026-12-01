@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import type { DashboardFilters, DashboardMetrics } from "@/types/promo";
 import { formatDateBr, formatPct } from "@/lib/format";
+import { SelectDropdown } from "./SelectDropdown";
 
 interface DashboardViewProps {
   metrics: DashboardMetrics | null;
@@ -130,43 +131,41 @@ export function DashboardView({
         <>
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px]">
-              <span className="text-[var(--text-tertiary)]">Filial</span>
-              <select
-                value={filters.filial || "ALL"}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, filial: e.target.value })
-                }
-                className="bg-transparent font-medium text-[var(--text-primary)] outline-none cursor-pointer"
-              >
-                <option value="ALL">Todas</option>
-                {(metrics?.filiais ?? []).map((f) => (
-                  <option key={f.cod_filial} value={f.cod_filial}>
-                    {f.cod_filial} · {f.cidade}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectDropdown
+              prefix="Filial"
+              value={filters.filial || "ALL"}
+              onChange={(val) => onFiltersChange({ ...filters, filial: val })}
+              triggerClassName="max-w-[230px]"
+              menuWidthClassName="min-w-[260px]"
+              options={[
+                { value: "ALL", label: "Todas" },
+                ...(metrics?.filiais ?? []).map((f) => ({
+                  value: f.cod_filial,
+                  label: `${f.cod_filial} · ${f.cidade}`,
+                  description: `${f.nome} (${f.situacao === "ativa" ? "Ativa" : "Encerrada"})`,
+                })),
+              ]}
+            />
 
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px]">
-              <span className="text-[var(--text-tertiary)]">Produto</span>
-              <select
-                value={filters.produto || "ALL"}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, produto: e.target.value })
-                }
-                className="max-w-[200px] bg-transparent font-medium text-[var(--text-primary)] outline-none cursor-pointer"
-              >
-                <option value="ALL">Todos</option>
-                {(metrics?.produtos ?? []).map((p) => (
-                  <option key={p.cod_produto} value={p.cod_produto}>
-                    {p.cod_produto} · {p.descricao}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectDropdown
+              prefix="Produto"
+              value={filters.produto || "ALL"}
+              onChange={(val) => onFiltersChange({ ...filters, produto: val })}
+              searchable
+              searchPlaceholder="Buscar código ou nome do produto..."
+              triggerClassName="max-w-[250px]"
+              menuWidthClassName="min-w-[300px]"
+              options={[
+                { value: "ALL", label: "Todos" },
+                ...(metrics?.produtos ?? []).map((p) => ({
+                  value: p.cod_produto,
+                  label: `${p.cod_produto} · ${p.descricao}`,
+                  description: p.categoria,
+                })),
+              ]}
+            />
 
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px]">
+            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-[#CFD7D3] hover:bg-[var(--bg-hover)]">
               <span className="text-[var(--text-tertiary)]">De</span>
               <input
                 type="date"
@@ -174,11 +173,11 @@ export function DashboardView({
                 onChange={(e) =>
                   onFiltersChange({ ...filters, dataInicio: e.target.value })
                 }
-                className="bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
+                className="cursor-pointer bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
               />
             </label>
 
-            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px]">
+            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] transition-[border-color,background-color] duration-150 hover:border-[#CFD7D3] hover:bg-[var(--bg-hover)]">
               <span className="text-[var(--text-tertiary)]">Até</span>
               <input
                 type="date"
@@ -186,28 +185,31 @@ export function DashboardView({
                 onChange={(e) =>
                   onFiltersChange({ ...filters, dataFim: e.target.value })
                 }
-                className="bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
+                className="cursor-pointer bg-transparent font-medium text-[var(--text-primary)] outline-none tabular-nums"
               />
             </label>
 
             {(metrics?.lotes.length ?? 0) > 1 && (
-              <label className="flex h-9 items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px]">
-                <span className="text-[var(--text-tertiary)]">Planilha</span>
-                <select
-                  value={filters.loteId || "ALL"}
-                  onChange={(e) =>
-                    onFiltersChange({ ...filters, loteId: e.target.value })
-                  }
-                  className="max-w-[200px] bg-transparent font-medium text-[var(--text-primary)] outline-none cursor-pointer"
-                >
-                  <option value="ALL">Todas ({metrics?.lotes.length})</option>
-                  {(metrics?.lotes ?? []).map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.nome_arquivo} ({formatDateBr(l.data_referencia)})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectDropdown
+                prefix="Planilha"
+                value={filters.loteId || "ALL"}
+                onChange={(val) => onFiltersChange({ ...filters, loteId: val })}
+                align="right"
+                triggerClassName="max-w-[270px]"
+                menuWidthClassName="min-w-[300px]"
+                options={[
+                  {
+                    value: "ALL",
+                    label: `Todas (${metrics?.lotes.length})`,
+                    description: "Consolidado de todas as planilhas enviadas",
+                  },
+                  ...(metrics?.lotes ?? []).map((l) => ({
+                    value: l.id,
+                    label: `${l.nome_arquivo} (${formatDateBr(l.data_referencia)})`,
+                    description: `${l.total_cadastradas} cadastradas · ${l.total_revisao} revisão · ${l.total_rejeitadas} rejeitadas`,
+                  })),
+                ]}
+              />
             )}
 
             {hasActiveFilters && (
