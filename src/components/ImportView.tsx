@@ -1045,19 +1045,19 @@ export function ImportView({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => approveStagedItem(item)}
-                                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--brand-primary)] px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
-                              >
-                                <Check className="h-3.5 w-3.5 stroke-[2.25]" />
-                                Aprovar
-                              </button>
-                              <button
-                                type="button"
                                 onClick={() => rejectStagedItem(item)}
                                 className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--status-danger)] transition-colors hover:bg-[var(--status-danger-tint)]"
                               >
                                 <X className="h-3.5 w-3.5 stroke-[2.25]" />
                                 Rejeitar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => approveStagedItem(item)}
+                                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[7px] bg-[var(--brand-primary)] px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+                              >
+                                <Check className="h-3.5 w-3.5 stroke-[2.25]" />
+                                Aprovar
                               </button>
                             </div>
                           </div>

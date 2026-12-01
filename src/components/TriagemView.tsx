@@ -560,20 +560,20 @@ export function TriagemView({
                             <button
                               type="button"
                               disabled={busyId === e.id}
-                              onClick={() => handleAction(e.id, "aprovar")}
-                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-2.5 text-[13px] font-semibold text-white transition-[background-color] duration-150 hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
-                            >
-                              <Check className="h-3.5 w-3.5 stroke-[2]" />
-                              Aprovar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === e.id}
                               onClick={() => handleAction(e.id, "rejeitar")}
                               className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--status-danger)] transition-[background-color] duration-150 hover:bg-[var(--status-danger-tint)] disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5 stroke-[2]" />
                               Rejeitar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === e.id}
+                              onClick={() => handleAction(e.id, "aprovar")}
+                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-2.5 text-[13px] font-semibold text-white transition-[background-color] duration-150 hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
+                            >
+                              <Check className="h-3.5 w-3.5 stroke-[2]" />
+                              Aprovar
                             </button>
                           </div>
                         )}
