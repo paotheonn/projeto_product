@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+build/
+
+# Environment variables (NEVER commit secrets or API keys!)
+.env
+.env.local
+.env.*.local
+
+# Local fallback store & temp files
+.local-db/
+*.log
+.DS_Store
+
+# Agent local configs & non-project files
+.agents/
+skills-lock.json
+arquitetura_paotheon.svg
+Dados/*.pdf
