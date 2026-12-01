@@ -120,6 +120,10 @@ export function ImportView({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewRows, setPreviewRows] = useState<RawPromoRow[]>([]);
   const [totalPreviewCount, setTotalPreviewCount] = useState(0);
+  const [preAiHintCount, setPreAiHintCount] = useState(0);
+  const [preModalOpen, setPreModalOpen] = useState(false);
+  const [preModalClosing, setPreModalClosing] = useState(false);
+  const preModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dataReferencia, setDataReferencia] = useState("2026-11-30");
   const [editingDateRef, setEditingDateRef] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -158,8 +162,25 @@ export function ImportView({
   useEffect(() => {
     return () => {
       if (modalTimerRef.current) clearTimeout(modalTimerRef.current);
+      if (preModalTimerRef.current) clearTimeout(preModalTimerRef.current);
     };
   }, []);
+
+  const closePreAnalysisModal = () => {
+    if (analyzing) return;
+    setPreModalOpen(false);
+    setPreModalClosing(true);
+    if (preModalTimerRef.current) clearTimeout(preModalTimerRef.current);
+    preModalTimerRef.current = setTimeout(() => {
+      setPreModalClosing(false);
+      setSelectedFile(null);
+      setPreviewRows([]);
+      setTotalPreviewCount(0);
+      setPreAiHintCount(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      preModalTimerRef.current = null;
+    }, 160);
+  };
 
   const triggerShake = () => {
     setShaking(false);
@@ -231,9 +252,31 @@ export function ImportView({
         );
         return;
       }
+
+      // Quick client pre-scan to flag rows that likely need AI interpretation
+      const aiLikely = rows.filter((r) => {
+        const codEmptyWithDesc = !r.cod_produto.trim() && Boolean(r.descricao_produto.trim());
+        const fil = r.filial.trim();
+        const nonCodeFil = Boolean(fil) && !/^F[0-9A-Z]{1,2}$/i.test(fil);
+        const p = r.preco_promocional.trim();
+        const nonNumPrice = Boolean(p) && !/^(R\$\s*)?-?[\d.,]+$/i.test(p);
+        const d1 = r.data_inicio.trim();
+        const d2 = r.data_fim.trim();
+        const isStdDate = (d: string) =>
+          !d || /^\d{4}-\d{2}-\d{2}$/.test(d) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d) || /^\d{5}$/.test(d);
+        return codEmptyWithDesc || nonCodeFil || nonNumPrice || !isStdDate(d1) || !isStdDate(d2);
+      }).length;
+
+      if (preModalTimerRef.current) {
+        clearTimeout(preModalTimerRef.current);
+        preModalTimerRef.current = null;
+      }
+      setPreModalClosing(false);
       setSelectedFile(file);
       setTotalPreviewCount(rows.length);
+      setPreAiHintCount(aiLikely);
       setPreviewRows(rows.slice(0, 8));
+      requestAnimationFrame(() => setPreModalOpen(true));
     } catch {
       setErrorMsg(
         "Não foi possível ler o arquivo selecionado. Confira se é um Excel ou CSV válido."
@@ -291,6 +334,13 @@ export function ImportView({
       if (!res.ok) {
         throw new Error(data.error || "Erro ao analisar planilha.");
       }
+      setPreModalOpen(false);
+      setPreModalClosing(false);
+      setSelectedFile(null);
+      setPreviewRows([]);
+      setTotalPreviewCount(0);
+      setPreAiHintCount(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       openStagedFromResponse(data);
     } catch (err) {
       setErrorMsg(
@@ -1921,95 +1971,6 @@ export function ImportView({
                 </button>
               )}
             </div>
-
-            {/* Instant Preview when file selected */}
-            {selectedFile && previewRows.length > 0 && (
-              <div className="flex flex-col gap-3 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <FileSpreadsheet className="h-5 w-5 text-[var(--brand-primary)]" />
-                    <div className="flex flex-col">
-                      <span className="text-[14px] font-semibold text-[var(--text-primary)]">
-                        {selectedFile.name}
-                      </span>
-                      <span className="text-[13px] text-[var(--text-tertiary)] tabular-nums">
-                        {totalPreviewCount} linhas prontas para pré-validação
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedFile(null);
-                        setPreviewRows([]);
-                        setTotalPreviewCount(0);
-                      }}
-                      className="h-9 cursor-pointer rounded-[8px] border border-[var(--border-default)] px-3 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                    >
-                      Trocar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={analyzing}
-                      onClick={handleAnalyzeFile}
-                      className="t-learn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-95"
-                    >
-                      {analyzing ? (
-                        <span
-                          className="t-shimmer"
-                          data-text="Analisando com IA..."
-                        >
-                          Analisando com IA...
-                        </span>
-                      ) : (
-                        <>
-                          Analisar e revisar
-                          <ArrowRight className="t-learn-arrow h-4 w-4" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-[8px] border border-[var(--border-default)]">
-                  <div className="min-w-[620px]">
-                    <div className="flex items-center gap-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[12px] font-medium text-[var(--text-secondary)]">
-                      <div className="w-[70px] shrink-0">Código</div>
-                      <div className="flex-1">Descrição</div>
-                      <div className="w-[60px] shrink-0">Filial</div>
-                      <div className="w-[88px] shrink-0 text-right">Preço</div>
-                      <div className="w-[172px] shrink-0 text-right">
-                        Vigência
-                      </div>
-                    </div>
-                    {previewRows.map((row, idx) => (
-                      <div
-                        key={`${row.id_linha}-${idx}`}
-                        className="flex items-center gap-3 border-b border-[var(--border-default)] px-3.5 py-2 text-[13px] text-[var(--text-primary)] last:border-b-0 tabular-nums"
-                      >
-                        <div className="w-[70px] shrink-0 truncate font-medium">
-                          {row.cod_produto.trim() || "-"}
-                        </div>
-                        <div className="flex-1 truncate">
-                          {row.descricao_produto || "-"}
-                        </div>
-                        <div className="w-[60px] shrink-0">
-                          {row.filial.trim() || "-"}
-                        </div>
-                        <div className="w-[88px] shrink-0 text-right">
-                          {row.preco_promocional || "-"}
-                        </div>
-                        <div className="w-[172px] shrink-0 text-right text-[var(--text-secondary)]">
-                          {row.data_inicio || "?"} a {row.data_fim || "?"}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -2114,6 +2075,172 @@ export function ImportView({
           </div>
         </aside>
       </div>
+
+      {/* Modal: Pré-análise da planilha antes de rodar a IA (transitions.dev 06-modal) */}
+      {selectedFile && previewRows.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
+              preModalOpen ? "is-open" : preModalClosing ? "is-closing" : ""
+            }`}
+            onClick={closePreAnalysisModal}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className={`t-modal relative z-10 flex w-full max-w-[840px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)] ${
+              preModalOpen ? "is-open" : preModalClosing ? "is-closing" : ""
+            }`}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
+                  <FileSpreadsheet className="h-5 w-5" />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <h2 className="text-[18px] leading-[24px] font-semibold text-[var(--text-primary)]">
+                    Pré-análise da planilha
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)] tabular-nums">
+                    {selectedFile.name} · {totalPreviewCount}{" "}
+                    {totalPreviewCount === 1
+                      ? "linha detectada"
+                      : "linhas detectadas"}{" "}
+                    · Referência {formatDateBr(dataReferencia)}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Fechar"
+                disabled={analyzing}
+                onClick={closePreAnalysisModal}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex flex-col gap-4 px-6 py-5">
+              {preAiHintCount > 0 && (
+                <div className="flex items-center gap-2 rounded-[8px] border border-[var(--brand-primary)]/20 bg-[var(--brand-primary-tint)] px-3.5 py-2.5 text-[13px] text-[var(--brand-primary)]">
+                  <Sparkles className="h-4 w-4 shrink-0 stroke-[2]" />
+                  <span>
+                    Detectamos{" "}
+                    <strong>
+                      {preAiHintCount}{" "}
+                      {preAiHintCount === 1 ? "linha" : "linhas"}
+                    </strong>{" "}
+                    com formato fora do padrão ou código ausente que serão interpretadas pela IA durante a análise.
+                  </span>
+                </div>
+              )}
+
+              <div className="max-h-[340px] overflow-auto rounded-[8px] border border-[var(--border-default)]">
+                <div className="min-w-[680px]">
+                  <div className="sticky top-0 flex items-center gap-3 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2.5 text-[12px] font-medium text-[var(--text-secondary)]">
+                    <div className="w-[68px] shrink-0">Código</div>
+                    <div className="flex-1">Descrição</div>
+                    <div className="w-[120px] shrink-0">Filial</div>
+                    <div className="w-[144px] shrink-0 text-right">Preço</div>
+                    <div className="w-[196px] shrink-0 text-right">
+                      Vigência
+                    </div>
+                  </div>
+                  {previewRows.map((row, idx) => (
+                    <div
+                      key={`${row.id_linha}-${idx}`}
+                      className="flex items-center gap-3 border-b border-[var(--border-default)] px-4 py-2.5 text-[13px] text-[var(--text-primary)] last:border-b-0 tabular-nums"
+                    >
+                      <div className="w-[68px] shrink-0 truncate font-medium">
+                        {row.cod_produto.trim() || "-"}
+                      </div>
+                      <div className="flex-1 truncate">
+                        {row.descricao_produto || "-"}
+                      </div>
+                      <div className="w-[120px] shrink-0 truncate">
+                        {row.filial.trim() || "-"}
+                      </div>
+                      <div className="w-[144px] shrink-0 truncate text-right">
+                        {row.preco_promocional || "-"}
+                      </div>
+                      <div className="w-[196px] shrink-0 truncate text-right text-[var(--text-secondary)]">
+                        {row.data_inicio || "?"} a {row.data_fim || "?"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {totalPreviewCount > previewRows.length && (
+                <p className="text-[12px] text-[var(--text-tertiary)] tabular-nums">
+                  Mostrando as primeiras {previewRows.length} de{" "}
+                  {totalPreviewCount} linhas. Nada foi gravado no banco ainda.
+                </p>
+              )}
+
+              {analyzing && (
+                <div className="flex items-center gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[13px]">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" />
+                  <span
+                    className="t-shimmer t-shimmer-brand font-medium"
+                    data-text="Validando regras e interpretando campos fora do padrão com IA..."
+                  >
+                    Validando regras e interpretando campos fora do padrão com IA...
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-[12px] border-t border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-3.5">
+              <button
+                type="button"
+                disabled={analyzing}
+                onClick={() => fileInputRef.current?.click()}
+                className="cursor-pointer text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              >
+                Trocar arquivo
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={analyzing}
+                  onClick={closePreAnalysisModal}
+                  className="h-9 cursor-pointer rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={analyzing}
+                  onClick={handleAnalyzeFile}
+                  className="t-learn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-button)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-95"
+                >
+                  <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
+                  {analyzing ? (
+                    <span
+                      className="t-shimmer"
+                      data-text="Analisando com IA..."
+                    >
+                      Analisando com IA...
+                    </span>
+                  ) : (
+                    <>
+                      Analisar com IA
+                      <ArrowRight className="t-learn-arrow h-4 w-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
