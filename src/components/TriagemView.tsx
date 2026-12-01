@@ -323,15 +323,15 @@ export function TriagemView({
                   ))}
               </div>
             ) : (
-              <div className="min-w-[960px]">
-                <div className="flex items-center gap-4 border-y border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-2.5 text-[13px] font-medium text-[var(--text-secondary)]">
-                  <div className="w-[220px] shrink-0">Produto / Linha</div>
-                  <div className="w-[92px] shrink-0">Filial</div>
-                  <div className="w-[128px] shrink-0">Preço / Custo</div>
-                  <div className="w-[132px] shrink-0">Vigência</div>
+              <div className="min-w-[840px]">
+                <div className="flex items-center gap-3 border-y border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-2.5 text-[13px] font-medium text-[var(--text-secondary)]">
+                  <div className="w-[196px] shrink-0">Produto / Linha</div>
+                  <div className="w-[76px] shrink-0">Filial</div>
+                  <div className="w-[116px] shrink-0">Preço / Custo</div>
+                  <div className="w-[116px] shrink-0">Vigência</div>
                   <div className="flex-1">Motivo e orientação</div>
                   {activeTab === "revisao" && (
-                    <div className="w-[186px] shrink-0 text-right">Decisão</div>
+                    <div className="w-[172px] shrink-0 text-right">Decisão</div>
                   )}
                 </div>
 
@@ -348,13 +348,13 @@ export function TriagemView({
                     return (
                       <div
                         key={e.id}
-                        className="flex items-center gap-4 border-b border-[var(--border-default)] px-5 py-3.5 last:border-b-0"
+                        className="flex items-center gap-3 border-b border-[var(--border-default)] px-5 py-3.5 last:border-b-0"
                       >
-                        <div className="flex w-[220px] shrink-0 flex-col gap-0.5">
-                          <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                        <div className="flex w-[196px] shrink-0 flex-col gap-0.5">
+                          <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
                             {e.descricao_produto}
                           </span>
-                          <span className="text-[13px] text-[var(--text-tertiary)] tabular-nums">
+                          <span className="truncate text-[13px] text-[var(--text-tertiary)] tabular-nums">
                             {e.id_linha} ·{" "}
                             {e.cod_produto
                               ? `Cód. ${e.cod_produto}`
@@ -365,18 +365,18 @@ export function TriagemView({
                           </span>
                         </div>
 
-                        <div className="flex w-[92px] shrink-0 flex-col gap-0.5">
+                        <div className="flex w-[76px] shrink-0 flex-col gap-0.5">
                           <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                             {e.cod_filial || "Vazia"}
                           </span>
                           <span className="truncate text-[13px] text-[var(--text-tertiary)]">
                             {e.nome_filial
                               ? e.nome_filial.replace(/^Loja\s+/i, "")
-                              : "Não cadastrada"}
+                              : "Inexistente"}
                           </span>
                         </div>
 
-                        <div className="flex w-[128px] shrink-0 flex-col gap-0.5">
+                        <div className="flex w-[116px] shrink-0 flex-col gap-0.5">
                           <span
                             className={`text-[14px] font-semibold tabular-nums ${
                               isBelowCost
@@ -391,11 +391,11 @@ export function TriagemView({
                           <span className="text-[13px] text-[var(--text-tertiary)] tabular-nums">
                             {e.custo !== null
                               ? `Custo ${formatBrl(e.custo)}`
-                              : "Sem referência"}
+                              : "Sem ref."}
                           </span>
                         </div>
 
-                        <div className="flex w-[132px] shrink-0 flex-col gap-0.5">
+                        <div className="flex w-[116px] shrink-0 flex-col gap-0.5">
                           <span className="text-[13px] text-[var(--text-primary)] tabular-nums">
                             {e.data_inicio && e.data_fim
                               ? `${formatShortDateBr(e.data_inicio)} a ${formatShortDateBr(e.data_fim)}`
@@ -408,10 +408,10 @@ export function TriagemView({
                           </span>
                         </div>
 
-                        <div className="flex flex-1 flex-col gap-1.5">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium ${
+                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-medium ${
                                 !isReview
                                   ? "bg-[var(--status-danger-tint)] text-[var(--status-danger)]"
                                   : isSuggestion
@@ -420,7 +420,7 @@ export function TriagemView({
                               }`}
                             >
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                                   !isReview
                                     ? "bg-[var(--status-danger)]"
                                     : isSuggestion
@@ -431,7 +431,7 @@ export function TriagemView({
                               {e.motivo_principal}
                             </span>
                             {e.todos_motivos.length > 1 && (
-                              <span className="text-[13px] font-medium text-[var(--text-tertiary)]">
+                              <span className="whitespace-nowrap text-[13px] font-medium text-[var(--text-tertiary)]">
                                 +{e.todos_motivos.length - 1} alerta(s)
                               </span>
                             )}
@@ -442,12 +442,12 @@ export function TriagemView({
                         </div>
 
                         {isReview && (
-                          <div className="flex w-[186px] shrink-0 items-center justify-end gap-2">
+                          <div className="flex w-[172px] shrink-0 items-center justify-end gap-1.5">
                             <button
                               type="button"
                               disabled={busyId === e.id}
                               onClick={() => handleAction(e.id, "aprovar")}
-                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-3 text-[13px] font-semibold text-white transition-[background-color] duration-150 hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
+                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] bg-[var(--brand-primary)] px-2.5 text-[13px] font-semibold text-white transition-[background-color] duration-150 hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
                             >
                               <Check className="h-3.5 w-3.5 stroke-[2]" />
                               Aprovar
@@ -456,7 +456,7 @@ export function TriagemView({
                               type="button"
                               disabled={busyId === e.id}
                               onClick={() => handleAction(e.id, "rejeitar")}
-                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--status-danger)] transition-[background-color] duration-150 hover:bg-[var(--status-danger-tint)] disabled:opacity-50"
+                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-[13px] font-medium text-[var(--status-danger)] transition-[background-color] duration-150 hover:bg-[var(--status-danger-tint)] disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5 stroke-[2]" />
                               Rejeitar
