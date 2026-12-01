@@ -680,7 +680,10 @@ export function ImportView({
                 {total}
               </span>
               <span className="text-[13px] text-[var(--text-tertiary)] tabular-nums">
-                {normalizadas} recuperadas por formatação
+                {normalizadas}{" "}
+                {normalizadas === 1
+                  ? "recuperada por formatação"
+                  : "recuperadas por formatação"}
               </span>
             </div>
 
@@ -1480,7 +1483,10 @@ export function ImportView({
                 {savedSummary.recebidas}
               </span>
               <span className="text-[13px] text-[var(--text-tertiary)] tabular-nums">
-                {savedSummary.normalizadas} recuperadas por formatação
+                {savedSummary.normalizadas}{" "}
+                {savedSummary.normalizadas === 1
+                  ? "recuperada por formatação"
+                  : "recuperadas por formatação"}
               </span>
             </div>
 
