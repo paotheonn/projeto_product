@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./transitions.css";
 
 :root {
   --bg-canvas: #ffffff;

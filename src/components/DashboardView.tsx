@@ -35,6 +35,12 @@ export function DashboardView({
   const [hoveredSeg, setHoveredSeg] = useState<{
     filial: string;
     key: "cad" | "rev" | "rej";
+    label: string;
+    pct: number;
+    count: number;
+    total: number;
+    colorClass: string;
+    centerPct: number;
   } | null>(null);
   const totais = metrics?.totais ?? {
     recebidas: 0,
@@ -391,7 +397,7 @@ export function DashboardView({
                           </span>
                           <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--chart-grid)]">
                             <div
-                              className="h-2 rounded-full bg-[var(--status-danger)] transition-[width] duration-200"
+                              className="t-bar-fill h-2 rounded-full bg-[var(--status-danger)]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -432,7 +438,7 @@ export function DashboardView({
                           </div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-[var(--chart-grid)]">
                             <div
-                              className="h-1.5 rounded-full bg-[var(--brand-primary)]"
+                              className="t-bar-fill h-1.5 rounded-full bg-[var(--brand-primary)]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -448,7 +454,7 @@ export function DashboardView({
               </div>
             </div>
 
-            {/* Right: Commerza Emerald Action Queue Panel */}
+            {/* Right: Action Queue Panel */}
             <aside className="flex w-full shrink-0 flex-col justify-between gap-5 rounded-[12px] bg-[var(--hero-bg)] p-6 text-[var(--hero-text)] xl:w-[344px]">
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
@@ -477,7 +483,7 @@ export function DashboardView({
                       key={item.motivo}
                       type="button"
                       onClick={() => onOpenTriagem("revisao", item.motivo)}
-                      className="flex cursor-pointer items-center justify-between rounded-[8px] border border-[var(--hero-border)] bg-[var(--hero-raised)] px-3 py-2.5 text-left transition-[background-color] duration-150 hover:bg-[#0d6e55]"
+                      className="t-learn flex cursor-pointer items-center justify-between rounded-[8px] border border-[var(--hero-border)] bg-[var(--hero-raised)] px-3 py-2.5 text-left transition-[background-color] duration-150 hover:bg-[#1e4b94]"
                     >
                       <div className="flex flex-col gap-0.5 pr-2">
                         <span className="text-[13px] leading-[18px] font-semibold text-white tabular-nums">
@@ -487,7 +493,7 @@ export function DashboardView({
                           {item.subtitulo}
                         </span>
                       </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[var(--hero-text-muted)]" />
+                      <ChevronRight className="t-learn-arrow h-4 w-4 shrink-0 text-[var(--hero-text-muted)]" />
                     </button>
                   ))}
                 </div>
@@ -496,10 +502,10 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onOpenTriagem("revisao")}
-                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-white text-[14px] font-semibold text-[var(--hero-bg)] transition-[opacity] duration-150 hover:opacity-95"
+                className="t-learn inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-white text-[14px] font-semibold text-[var(--hero-bg)] transition-[opacity] duration-150 hover:opacity-95"
               >
                 Abrir fila de revisão
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="t-learn-arrow h-4 w-4" />
               </button>
             </aside>
           </div>
@@ -633,62 +639,99 @@ export function DashboardView({
                         {f.rejeitadas}
                       </div>
                       <div className="flex flex-1 items-center pl-4">
-                        <div className="flex h-2.5 w-full items-stretch gap-[2px]">
-                          {segments.map((seg, segIdx) => {
-                            const isHovered =
-                              hoveredSeg?.filial === f.cod_filial &&
-                              hoveredSeg?.key === seg.key;
-                            const isFirst = segIdx === 0;
-                            const isLast = segIdx === segments.length - 1;
-                            const radiusClass =
-                              isFirst && isLast
-                                ? "rounded-full"
-                                : isFirst
-                                  ? "rounded-l-full"
-                                  : isLast
-                                    ? "rounded-r-full"
-                                    : "";
+                        <div
+                          className="relative flex h-2.5 w-full items-stretch gap-[2px]"
+                          onMouseLeave={() => {
+                            if (hoveredSeg?.filial === f.cod_filial) {
+                              setHoveredSeg(null);
+                            }
+                          }}
+                        >
+                          {(() => {
+                            let accPct = 0;
+                            const rowActive = hoveredSeg?.filial === f.cod_filial;
                             return (
-                              <div
-                                key={seg.key}
-                                style={{ width: `${seg.widthPct}%` }}
-                                onMouseEnter={() =>
-                                  setHoveredSeg({
-                                    filial: f.cod_filial,
-                                    key: seg.key,
-                                  })
-                                }
-                                onMouseLeave={() => setHoveredSeg(null)}
-                                className={`relative h-full transition-opacity duration-150 ${seg.colorClass} ${radiusClass} ${
-                                  hoveredSeg?.filial === f.cod_filial && !isHovered
-                                    ? "opacity-45"
-                                    : "opacity-100"
-                                }`}
-                              >
-                                {isHovered && (
-                                  <div
-                                    className={`pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-[8px] bg-[#0F172A] px-2.5 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_20px_-4px_rgba(15,23,42,0.35)] ${
-                                      rowIdx === 0
-                                        ? "top-[calc(100%+8px)]"
-                                        : "bottom-[calc(100%+8px)]"
-                                    }`}
-                                  >
+                              <>
+                                {segments.map((seg, segIdx) => {
+                                  const centerPct = accPct + seg.widthPct / 2;
+                                  accPct += seg.widthPct;
+                                  const isHovered =
+                                    rowActive && hoveredSeg?.key === seg.key;
+                                  const isFirst = segIdx === 0;
+                                  const isLast = segIdx === segments.length - 1;
+                                  const radiusClass =
+                                    isFirst && isLast
+                                      ? "rounded-full"
+                                      : isFirst
+                                        ? "rounded-l-full"
+                                        : isLast
+                                          ? "rounded-r-full"
+                                          : "";
+                                  return (
+                                    <div
+                                      key={seg.key}
+                                      style={{ width: `${seg.widthPct}%` }}
+                                      onMouseEnter={() =>
+                                        setHoveredSeg({
+                                          filial: f.cod_filial,
+                                          key: seg.key,
+                                          label: seg.label,
+                                          pct: seg.pct,
+                                          count: seg.count,
+                                          total: f.recebidas,
+                                          colorClass: seg.colorClass,
+                                          centerPct,
+                                        })
+                                      }
+                                      className={`t-bar-fill h-full transition-opacity duration-150 ${seg.colorClass} ${radiusClass} ${
+                                        rowActive && !isHovered
+                                          ? "opacity-40"
+                                          : "opacity-100"
+                                      }`}
+                                    />
+                                  );
+                                })}
+
+                                {/* Shared traveling tooltip (transitions.dev 17-tooltip) */}
+                                <div
+                                  role="tooltip"
+                                  data-show={rowActive ? "true" : "false"}
+                                  data-placement={rowIdx === 0 ? "bottom" : "top"}
+                                  style={{
+                                    left: `${
+                                      rowActive
+                                        ? Math.min(
+                                            Math.max(hoveredSeg.centerPct, 14),
+                                            86
+                                          )
+                                        : 50
+                                    }%`,
+                                    transform: "translateX(-50%)",
+                                    transition:
+                                      rowActive
+                                        ? "opacity var(--tt-in-dur) var(--tt-in-ease) var(--tt-delay), scale var(--tt-in-dur) var(--tt-in-ease) var(--tt-delay), left var(--tt-move-dur) var(--tt-move-ease)"
+                                        : "opacity var(--tt-out-dur) var(--tt-out-ease), scale var(--tt-out-dur) var(--tt-out-ease)",
+                                  }}
+                                  className="t-tt-bubble rounded-[8px] bg-[#0F172A] px-2.5 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_20px_-4px_rgba(15,23,42,0.35)]"
+                                >
+                                  {rowActive && (
                                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                                       <span
-                                        className={`h-2 w-2 rounded-full ${seg.colorClass}`}
+                                        className={`h-2 w-2 rounded-full ${hoveredSeg.colorClass}`}
                                       />
                                       <span className="font-semibold">
-                                        {seg.label}
+                                        {hoveredSeg.label}
                                       </span>
                                       <span className="text-white/80">
-                                        {formatPct(seg.pct)} ({seg.count}/{f.recebidas})
+                                        {formatPct(hoveredSeg.pct)} (
+                                        {hoveredSeg.count}/{hoveredSeg.total})
                                       </span>
                                     </span>
-                                  </div>
-                                )}
-                              </div>
+                                  )}
+                                </div>
+                              </>
                             );
-                          })}
+                          })()}
                         </div>
                       </div>
                     </div>

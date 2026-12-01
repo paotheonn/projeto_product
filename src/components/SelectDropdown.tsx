@@ -39,9 +39,41 @@ export function SelectDropdown({
   menuWidthClassName = "min-w-[240px]",
 }: SelectDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openMenu = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setClosing(false);
+    setRendered(true);
+    requestAnimationFrame(() => setOpen(true));
+  };
+
+  const closeMenu = () => {
+    if (!rendered) return;
+    setOpen(false);
+    setClosing(true);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setClosing(false);
+      setRendered(false);
+      setQuery("");
+      closeTimerRef.current = null;
+    }, 160);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   const selected = useMemo(
     () => options.find((opt) => opt.value === value),
@@ -60,23 +92,20 @@ export function SelectDropdown({
   }, [options, query]);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      return;
-    }
+    if (!open) return;
 
     const handleClickOutside = (event: MouseEvent) => {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        closeMenu();
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        closeMenu();
       }
     };
 
@@ -105,7 +134,7 @@ export function SelectDropdown({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => (open ? closeMenu() : openMenu())}
         className={`flex cursor-pointer items-center justify-between gap-2 rounded-[8px] border bg-[var(--bg-surface)] px-3 transition-[border-color,background-color,box-shadow] duration-150 ${heightClass} ${
           fullWidth ? "w-full" : ""
         } ${
@@ -135,10 +164,13 @@ export function SelectDropdown({
         />
       </button>
 
-      {open && (
+      {rendered && (
         <div
           role="listbox"
-          className={`absolute top-[calc(100%+6px)] z-50 overflow-hidden rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[0_14px_30px_-8px_rgba(15,23,20,0.14),0_4px_10px_-4px_rgba(15,23,20,0.06)] ${
+          data-origin={align === "right" ? "top-right" : "top-left"}
+          className={`t-dropdown absolute top-[calc(100%+6px)] z-50 overflow-hidden rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[0_14px_30px_-8px_rgba(15,23,42,0.14),0_4px_10px_-4px_rgba(15,23,42,0.06)] ${
+            open ? "is-open" : closing ? "is-closing" : ""
+          } ${
             align === "right" ? "right-0" : "left-0"
           } ${fullWidth ? "w-full" : menuWidthClassName}`}
         >
@@ -174,7 +206,7 @@ export function SelectDropdown({
                     aria-selected={isSelected}
                     onClick={() => {
                       onChange(opt.value);
-                      setOpen(false);
+                      closeMenu();
                     }}
                     className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[7px] px-2.5 py-2 text-left transition-colors duration-100 ${
                       isSelected

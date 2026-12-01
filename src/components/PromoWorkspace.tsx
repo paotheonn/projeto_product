@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   CheckSquare,
@@ -38,11 +38,17 @@ export function PromoWorkspace() {
   const [revisao, setRevisao] = useState<PromocaoExcecao[]>([]);
   const [rejeitadas, setRejeitadas] = useState<PromocaoExcecao[]>([]);
 
-  // Feedback toast
+  // Feedback toast (transitions.dev 22-toast open/close asymmetry)
   const [toast, setToast] = useState<string | null>(null);
+  const [toastOpen, setToastOpen] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+    setToastOpen(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastOpen(false);
+    }, 3200);
   };
 
   const fetchDashboard = useCallback(async (f: DashboardFilters) => {
@@ -302,58 +308,61 @@ export function PromoWorkspace() {
         </header>
 
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          {view === "dashboard" && (
-            <DashboardView
-              metrics={metrics}
-              loading={loadingDashboard}
-              filters={filters}
-              onFiltersChange={setFilters}
-              onOpenTriagem={handleOpenTriagem}
-              onOpenImport={() => setView("importar")}
-              onExportExcel={() => handleExportExcel("all")}
-            />
-          )}
+          <div key={view} className="t-view-enter">
+            {view === "dashboard" && (
+              <DashboardView
+                metrics={metrics}
+                loading={loadingDashboard}
+                filters={filters}
+                onFiltersChange={setFilters}
+                onOpenTriagem={handleOpenTriagem}
+                onOpenImport={() => setView("importar")}
+                onExportExcel={() => handleExportExcel("all")}
+              />
+            )}
 
-          {view === "triagem" && (
-            <TriagemView
-              cadastradas={cadastradas}
-              revisao={revisao}
-              rejeitadas={rejeitadas}
-              produtos={metrics?.produtos ?? []}
-              activeTab={triagemTab}
-              onTabChange={setTriagemTab}
-              motivoFilter={motivoFilter}
-              onMotivoFilterChange={setMotivoFilter}
-              onResolveReview={handleResolveReview}
-              onExportExcel={(tab) => handleExportExcel(tab)}
-              onOpenImport={() => setView("importar")}
-            />
-          )}
+            {view === "triagem" && (
+              <TriagemView
+                cadastradas={cadastradas}
+                revisao={revisao}
+                rejeitadas={rejeitadas}
+                produtos={metrics?.produtos ?? []}
+                activeTab={triagemTab}
+                onTabChange={setTriagemTab}
+                motivoFilter={motivoFilter}
+                onMotivoFilterChange={setMotivoFilter}
+                onResolveReview={handleResolveReview}
+                onExportExcel={(tab) => handleExportExcel(tab)}
+                onOpenImport={() => setView("importar")}
+              />
+            )}
 
-          {view === "importar" && (
-            <ImportView
-              lotes={metrics?.lotes ?? []}
-              cadastradas={cadastradas}
-              revisao={revisao}
-              rejeitadas={rejeitadas}
-              produtos={metrics?.produtos ?? []}
-              onImportSuccess={handleImportSuccess}
-              onDeleteLote={handleDeleteLote}
-              onSelectLoteAndOpen={handleSelectLoteAndOpen}
-              onExportExcel={(loteId) => handleExportExcel("all", loteId)}
-            />
-          )}
+            {view === "importar" && (
+              <ImportView
+                lotes={metrics?.lotes ?? []}
+                cadastradas={cadastradas}
+                revisao={revisao}
+                rejeitadas={rejeitadas}
+                produtos={metrics?.produtos ?? []}
+                onImportSuccess={handleImportSuccess}
+                onDeleteLote={handleDeleteLote}
+                onSelectLoteAndOpen={handleSelectLoteAndOpen}
+                onExportExcel={(loteId) => handleExportExcel("all", loteId)}
+              />
+            )}
+          </div>
         </main>
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed right-5 bottom-5 z-50 rounded-[10px] bg-[#0F172A] px-4 py-3 text-[14px] font-medium text-white shadow-[var(--shadow-popover)]"
-        >
-          {toast}
-        </div>
-      )}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`t-toast fixed right-5 bottom-5 z-50 rounded-[10px] bg-[#0F172A] px-4 py-3 text-[14px] font-medium text-white shadow-[var(--shadow-popover)] ${
+          toastOpen ? "is-open" : ""
+        }`}
+      >
+        {toast}
+      </div>
     </div>
   );
 }

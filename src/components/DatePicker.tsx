@@ -65,7 +65,38 @@ export function DatePicker({
   defaultMonthIso = "2026-12-01",
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openPicker = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setClosing(false);
+    setRendered(true);
+    requestAnimationFrame(() => setOpen(true));
+  };
+
+  const closePicker = () => {
+    if (!rendered) return;
+    setOpen(false);
+    setClosing(true);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setClosing(false);
+      setRendered(false);
+      closeTimerRef.current = null;
+    }, 160);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   const initialParts = parseIsoParts(value) ?? parseIsoParts(defaultMonthIso) ?? {
     year: 2026,
@@ -92,13 +123,13 @@ export function DatePicker({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        closePicker();
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        closePicker();
       }
     };
 
@@ -191,7 +222,7 @@ export function DatePicker({
       >
         <button
           type="button"
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => (open ? closePicker() : openPicker())}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left outline-none"
         >
           {prefix && (
@@ -227,7 +258,7 @@ export function DatePicker({
           <button
             type="button"
             aria-label="Abrir calendário"
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={() => (open ? closePicker() : openPicker())}
             className="flex cursor-pointer items-center justify-center text-[var(--text-tertiary)] transition-colors hover:text-[var(--brand-primary)]"
           >
             <Calendar
@@ -239,9 +270,12 @@ export function DatePicker({
         </div>
       </div>
 
-      {open && (
+      {rendered && (
         <div
-          className={`absolute z-50 w-[288px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[0_14px_30px_-8px_rgba(15,23,20,0.14),0_4px_10px_-4px_rgba(15,23,20,0.06)] ${
+          data-origin={`${placement === "top" ? "bottom" : "top"}-${align}`}
+          className={`t-dropdown absolute z-50 w-[288px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 shadow-[0_14px_30px_-8px_rgba(15,23,42,0.14),0_4px_10px_-4px_rgba(15,23,42,0.06)] ${
+            open ? "is-open" : closing ? "is-closing" : ""
+          } ${
             align === "right" ? "right-0" : "left-0"
           } ${
             placement === "top"
@@ -297,7 +331,7 @@ export function DatePicker({
                   type="button"
                   onClick={() => {
                     onChange(cell.iso);
-                    setOpen(false);
+                    closePicker();
                   }}
                   className={`flex h-8 w-full cursor-pointer items-center justify-center rounded-[7px] text-[13px] tabular-nums transition-colors duration-100 ${
                     isSelected
@@ -322,7 +356,7 @@ export function DatePicker({
                 type="button"
                 onClick={() => {
                   onChange("");
-                  setOpen(false);
+                  closePicker();
                 }}
                 className="cursor-pointer font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
               >
@@ -337,7 +371,7 @@ export function DatePicker({
               type="button"
               onClick={() => {
                 onChange("2026-11-30");
-                setOpen(false);
+                closePicker();
               }}
               className="cursor-pointer font-semibold text-[var(--brand-primary)] transition-colors hover:text-[var(--brand-primary-hover)] tabular-nums"
             >

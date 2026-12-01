@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -143,13 +143,43 @@ export function ImportView({
     null
   );
 
-  // Inline edit modal for staged review items
+  // Inline edit modal for staged review items (transitions.dev 06-modal + 12-error-state-shake)
   const [editingStaged, setEditingStaged] = useState<StagedExcecao | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalClosing, setModalClosing] = useState(false);
+  const modalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [shaking, setShaking] = useState(false);
   const [editCodProduto, setEditCodProduto] = useState("");
   const [editPreco, setEditPreco] = useState("");
   const [editDataInicio, setEditDataInicio] = useState("");
   const [editDataFim, setEditDataFim] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (modalTimerRef.current) clearTimeout(modalTimerRef.current);
+    };
+  }, []);
+
+  const triggerShake = () => {
+    setShaking(false);
+    requestAnimationFrame(() => {
+      setShaking(true);
+      setTimeout(() => setShaking(false), 300);
+    });
+  };
+
+  const closeEditStagedModal = () => {
+    if (!editingStaged) return;
+    setModalOpen(false);
+    setModalClosing(true);
+    if (modalTimerRef.current) clearTimeout(modalTimerRef.current);
+    modalTimerRef.current = setTimeout(() => {
+      setModalClosing(false);
+      setEditingStaged(null);
+      modalTimerRef.current = null;
+    }, 160);
+  };
 
   const produtoMap = useMemo(
     () => new Map(produtos.map((p) => [p.cod_produto, p])),
@@ -434,7 +464,12 @@ export function ImportView({
   };
 
   const openEditStagedModal = (item: StagedExcecao) => {
+    if (modalTimerRef.current) {
+      clearTimeout(modalTimerRef.current);
+      modalTimerRef.current = null;
+    }
     setEditingStaged(item);
+    setModalClosing(false);
     setEditCodProduto(item.cod_produto || item.cod_produto_sugerido || "");
     setEditPreco(
       item.preco_promocional !== null ? String(item.preco_promocional) : ""
@@ -442,6 +477,7 @@ export function ImportView({
     setEditDataInicio(item.data_inicio || "");
     setEditDataFim(item.data_fim || "");
     setEditError(null);
+    requestAnimationFrame(() => setModalOpen(true));
   };
 
   const parsedEditPreco = useMemo(() => {
@@ -465,24 +501,29 @@ export function ImportView({
     if (!editingStaged) return;
     if (!editCodProduto) {
       setEditError("Selecione um produto válido do catálogo.");
+      triggerShake();
       return;
     }
     if (parsedEditPreco === null || parsedEditPreco <= 0) {
       setEditError("Informe um preço promocional válido maior que zero.");
+      triggerShake();
       return;
     }
     if (selectedEditProd && parsedEditPreco >= selectedEditProd.preco_atual) {
       setEditError(
         `O preço promocional deve ser menor que o preço atual (${formatBrl(selectedEditProd.preco_atual)}).`
       );
+      triggerShake();
       return;
     }
     if (!editDataInicio || !editDataFim) {
       setEditError("Informe as datas de início e fim da promoção.");
+      triggerShake();
       return;
     }
     if (editDataFim < editDataInicio) {
       setEditError("A data final não pode ser anterior à data inicial.");
+      triggerShake();
       return;
     }
 
@@ -492,7 +533,7 @@ export function ImportView({
       data_inicio: editDataInicio,
       data_fim: editDataFim,
     });
-    setEditingStaged(null);
+    closeEditStagedModal();
   };
 
   const handleDeleteBatch = async (loteId: string) => {
@@ -578,7 +619,7 @@ export function ImportView({
     const startIdx = (safePage - 1) * PREVIEW_PAGE_SIZE;
 
     return (
-      <div className="flex flex-col gap-6">
+      <div key="staged-preview" className="t-view-enter flex flex-col gap-6">
         {/* Staging Top Bar */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-1.5">
@@ -616,12 +657,16 @@ export function ImportView({
               type="button"
               disabled={committing}
               onClick={handleCommitStaged}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-semibold text-[var(--text-on-brand)] shadow-[var(--shadow-button)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[14px] font-semibold text-[var(--text-on-brand)] shadow-[var(--shadow-button)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-90"
             >
               <Check className="h-4 w-4 stroke-[2.25]" />
-              {committing
-                ? "Gravando importação..."
-                : `Confirmar importação (${staged.cadastradas.length} no ERP)`}
+              {committing ? (
+                <span className="t-shimmer" data-text="Gravando importação...">
+                  Gravando importação...
+                </span>
+              ) : (
+                `Confirmar importação (${staged.cadastradas.length} no ERP)`
+              )}
             </button>
           </div>
         </div>
@@ -1241,17 +1286,21 @@ export function ImportView({
           )}
         </div>
 
-        {/* Edit Modal inside Staging Preview */}
+        {/* Edit Modal inside Staging Preview (transitions.dev 06-modal) */}
         {editingStaged && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
-              className="fixed inset-0 bg-[#0F172A]/45"
-              onClick={() => setEditingStaged(null)}
+              className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
+                modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
+              }`}
+              onClick={closeEditStagedModal}
             />
             <div
               role="dialog"
               aria-modal="true"
-              className="relative z-10 flex w-full max-w-[540px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]"
+              className={`t-modal relative z-10 flex w-full max-w-[540px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)] ${
+                modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
+              }`}
             >
               <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-6 py-4">
                 <div className="flex flex-col gap-0.5">
@@ -1266,7 +1315,7 @@ export function ImportView({
                 <button
                   type="button"
                   aria-label="Fechar"
-                  onClick={() => setEditingStaged(null)}
+                  onClick={closeEditStagedModal}
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)]"
                 >
                   <X className="h-4 w-4" />
@@ -1308,9 +1357,16 @@ export function ImportView({
                       type="text"
                       inputMode="decimal"
                       value={editPreco}
-                      onChange={(e) => setEditPreco(e.target.value)}
+                      onChange={(e) => {
+                        setEditPreco(e.target.value);
+                        if (editError) setEditError(null);
+                      }}
                       placeholder="Ex.: 14.90"
-                      className="h-10 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)]"
+                      className={`t-input h-10 rounded-[8px] border bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)] ${
+                        editError
+                          ? "border-[var(--status-danger)]"
+                          : "border-[var(--border-default)]"
+                      } ${shaking ? "is-shaking" : ""}`}
                     />
                   </label>
 
@@ -1389,7 +1445,7 @@ export function ImportView({
                   type="button"
                   onClick={() => {
                     rejectStagedItem(editingStaged);
-                    setEditingStaged(null);
+                    closeEditStagedModal();
                   }}
                   className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger-tint)]"
                 >
@@ -1399,7 +1455,7 @@ export function ImportView({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setEditingStaged(null)}
+                    onClick={closeEditStagedModal}
                     className="inline-flex h-9 cursor-pointer items-center rounded-[8px] px-3.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                   >
                     Cancelar
@@ -1441,7 +1497,7 @@ export function ImportView({
         : 0;
 
     return (
-      <div className="flex flex-col gap-6">
+      <div key="saved-summary" className="t-view-enter flex flex-col gap-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-1">
             <button
@@ -1821,11 +1877,18 @@ export function ImportView({
                   type="button"
                   disabled={analyzing}
                   onClick={handleAnalyzeSample}
-                  className="cursor-pointer px-2 text-[13px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] disabled:opacity-50"
+                  className="cursor-pointer px-2 text-[13px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] disabled:cursor-wait"
                 >
-                  {analyzing
-                    ? "Analisando..."
-                    : "Ou testar com a planilha da semana (150 linhas)"}
+                  {analyzing ? (
+                    <span
+                      className="t-shimmer t-shimmer-brand"
+                      data-text="Analisando com IA..."
+                    >
+                      Analisando com IA...
+                    </span>
+                  ) : (
+                    "Ou testar com a planilha da semana (150 linhas)"
+                  )}
                 </button>
               </div>
             </div>
@@ -1891,10 +1954,21 @@ export function ImportView({
                       type="button"
                       disabled={analyzing}
                       onClick={handleAnalyzeFile}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
+                      className="t-learn inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[var(--brand-primary)] px-4 text-[13px] font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:cursor-wait disabled:opacity-95"
                     >
-                      {analyzing ? "Analisando..." : "Analisar e revisar"}
-                      <ArrowRight className="h-4 w-4" />
+                      {analyzing ? (
+                        <span
+                          className="t-shimmer"
+                          data-text="Analisando com IA..."
+                        >
+                          Analisando com IA...
+                        </span>
+                      ) : (
+                        <>
+                          Analisar e revisar
+                          <ArrowRight className="t-learn-arrow h-4 w-4" />
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>

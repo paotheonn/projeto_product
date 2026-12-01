@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -68,16 +68,73 @@ export function TriagemView({
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Edit modal state for Revisão humana
+  // Edit modal state for Revisão humana (with transitions.dev 06-modal open/close)
   const [editingItem, setEditingItem] = useState<PromocaoExcecao | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalClosing, setModalClosing] = useState(false);
+  const modalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editCodProduto, setEditCodProduto] = useState("");
   const [editPreco, setEditPreco] = useState("");
   const [editDataInicio, setEditDataInicio] = useState("");
   const [editDataFim, setEditDataFim] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [shaking, setShaking] = useState(false);
+
+  // Sliding tab underline (transitions.dev 16-tabs-sliding)
+  const tabRefs = useRef<Record<TriagemTab, HTMLButtonElement | null>>({
+    cadastradas: null,
+    revisao: null,
+    rejeitadas: null,
+  });
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const hasMountedTabs = useRef(false);
+
+  useEffect(() => {
+    const syncIndicator = (animate: boolean) => {
+      const btn = tabRefs.current[activeTab];
+      const ind = indicatorRef.current;
+      if (!btn || !ind) return;
+      if (!animate) {
+        const prev = ind.style.transition;
+        ind.style.transition = "none";
+        ind.style.transform = `translateX(${btn.offsetLeft}px)`;
+        ind.style.width = `${btn.offsetWidth}px`;
+        void ind.offsetWidth;
+        ind.style.transition = prev;
+      } else {
+        ind.style.transform = `translateX(${btn.offsetLeft}px)`;
+        ind.style.width = `${btn.offsetWidth}px`;
+      }
+    };
+    const animate = hasMountedTabs.current;
+    hasMountedTabs.current = true;
+    requestAnimationFrame(() => syncIndicator(animate));
+    const onResize = () => syncIndicator(false);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [activeTab, cadastradas.length, revisao.length, rejeitadas.length]);
+
+  useEffect(() => {
+    return () => {
+      if (modalTimerRef.current) clearTimeout(modalTimerRef.current);
+    };
+  }, []);
+
+  const triggerShake = () => {
+    setShaking(false);
+    requestAnimationFrame(() => {
+      setShaking(true);
+      setTimeout(() => setShaking(false), 300);
+    });
+  };
 
   const openEditModal = (item: PromocaoExcecao) => {
+    if (modalTimerRef.current) {
+      clearTimeout(modalTimerRef.current);
+      modalTimerRef.current = null;
+    }
     setEditingItem(item);
+    setModalClosing(false);
     setEditCodProduto(item.cod_produto || item.cod_produto_sugerido || "");
     setEditPreco(
       item.preco_promocional !== null ? item.preco_promocional.toFixed(2) : ""
@@ -85,6 +142,19 @@ export function TriagemView({
     setEditDataInicio(item.data_inicio || "");
     setEditDataFim(item.data_fim || "");
     setEditError(null);
+    requestAnimationFrame(() => setModalOpen(true));
+  };
+
+  const closeEditModal = () => {
+    if (!editingItem) return;
+    setModalOpen(false);
+    setModalClosing(true);
+    if (modalTimerRef.current) clearTimeout(modalTimerRef.current);
+    modalTimerRef.current = setTimeout(() => {
+      setModalClosing(false);
+      setEditingItem(null);
+      modalTimerRef.current = null;
+    }, 160);
   };
 
   const selectedEditProd = useMemo(
@@ -107,14 +177,17 @@ export function TriagemView({
     if (!editingItem) return;
     if (!selectedEditProd) {
       setEditError("Selecione um produto válido do catálogo.");
+      triggerShake();
       return;
     }
     if (parsedEditPreco === null) {
       setEditError("Informe um preço promocional válido maior que zero.");
+      triggerShake();
       return;
     }
     if (!editDataInicio || !editDataFim || (editDuration !== null && editDuration < 0)) {
       setEditError("Informe um período válido (data fim maior ou igual ao início).");
+      triggerShake();
       return;
     }
 
@@ -127,7 +200,7 @@ export function TriagemView({
         data_inicio: editDataInicio,
         data_fim: editDataFim,
       });
-      setEditingItem(null);
+      closeEditModal();
     } finally {
       setBusyId(null);
     }
@@ -234,20 +307,24 @@ export function TriagemView({
         </div>
       ) : (
         <div className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
-          {/* Commerza Tabs */}
+          {/* Commerza Tabs with sliding underline (transitions.dev 16-tabs-sliding) */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-default)] px-5">
-            <div className="flex items-center gap-6 overflow-x-auto">
+            <div className="relative flex items-center gap-6 overflow-x-auto">
+              <span ref={indicatorRef} className="t-tabs-indicator" aria-hidden="true" />
               <button
+                ref={(el) => {
+                  tabRefs.current.cadastradas = el;
+                }}
                 type="button"
                 onClick={() => {
                   onTabChange("cadastradas");
                   onMotivoFilterChange("ALL");
                   setPage(1);
                 }}
-                className={`flex cursor-pointer items-center gap-2 border-b-2 py-3.5 text-[14px] transition-colors duration-150 ${
+                className={`flex cursor-pointer items-center gap-2 py-3.5 text-[14px] transition-colors duration-150 ${
                   activeTab === "cadastradas"
-                    ? "border-[var(--brand-primary)] font-semibold text-[var(--text-primary)]"
-                    : "border-transparent font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "font-semibold text-[var(--text-primary)]"
+                    : "font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Cadastradas
@@ -257,16 +334,19 @@ export function TriagemView({
               </button>
 
               <button
+                ref={(el) => {
+                  tabRefs.current.revisao = el;
+                }}
                 type="button"
                 onClick={() => {
                   onTabChange("revisao");
                   onMotivoFilterChange("ALL");
                   setPage(1);
                 }}
-                className={`flex cursor-pointer items-center gap-2 border-b-2 py-3.5 text-[14px] transition-colors duration-150 ${
+                className={`flex cursor-pointer items-center gap-2 py-3.5 text-[14px] transition-colors duration-150 ${
                   activeTab === "revisao"
-                    ? "border-[var(--brand-primary)] font-semibold text-[var(--text-primary)]"
-                    : "border-transparent font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "font-semibold text-[var(--text-primary)]"
+                    : "font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Revisão humana
@@ -276,16 +356,19 @@ export function TriagemView({
               </button>
 
               <button
+                ref={(el) => {
+                  tabRefs.current.rejeitadas = el;
+                }}
                 type="button"
                 onClick={() => {
                   onTabChange("rejeitadas");
                   onMotivoFilterChange("ALL");
                   setPage(1);
                 }}
-                className={`flex cursor-pointer items-center gap-2 border-b-2 py-3.5 text-[14px] transition-colors duration-150 ${
+                className={`flex cursor-pointer items-center gap-2 py-3.5 text-[14px] transition-colors duration-150 ${
                   activeTab === "rejeitadas"
-                    ? "border-[var(--brand-primary)] font-semibold text-[var(--text-primary)]"
-                    : "border-transparent font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "font-semibold text-[var(--text-primary)]"
+                    : "font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 Rejeitadas
@@ -665,17 +748,21 @@ export function TriagemView({
         </div>
       )}
 
-      {/* Modal: Corrigir e aprovar item de Revisão Humana */}
+      {/* Modal: Corrigir e aprovar item de Revisão Humana (transitions.dev 06-modal) */}
       {editingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#0F172A]/45"
-            onClick={() => setEditingItem(null)}
+            className={`t-modal-backdrop fixed inset-0 bg-[#0F172A]/45 ${
+              modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
+            }`}
+            onClick={closeEditModal}
           />
           <div
             role="dialog"
             aria-modal="true"
-            className="relative z-10 flex w-full max-w-[540px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)]"
+            className={`t-modal relative z-10 flex w-full max-w-[540px] flex-col rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-popover)] ${
+              modalOpen ? "is-open" : modalClosing ? "is-closing" : ""
+            }`}
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-6 py-4">
               <div className="flex flex-col gap-0.5">
@@ -690,7 +777,7 @@ export function TriagemView({
               <button
                 type="button"
                 aria-label="Fechar"
-                onClick={() => setEditingItem(null)}
+                onClick={closeEditModal}
                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)]"
               >
                 <X className="h-4 w-4" />
@@ -735,9 +822,16 @@ export function TriagemView({
                     type="text"
                     inputMode="decimal"
                     value={editPreco}
-                    onChange={(e) => setEditPreco(e.target.value)}
+                    onChange={(e) => {
+                      setEditPreco(e.target.value);
+                      if (editError) setEditError(null);
+                    }}
                     placeholder="Ex.: 14.90"
-                    className="h-10 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)]"
+                    className={`t-input h-10 rounded-[8px] border bg-[var(--bg-surface)] px-3 text-[14px] font-medium text-[var(--text-primary)] outline-none tabular-nums focus:border-[var(--brand-primary)] ${
+                      editError
+                        ? "border-[var(--status-danger)]"
+                        : "border-[var(--border-default)]"
+                    } ${shaking ? "is-shaking" : ""}`}
                   />
                 </label>
 
@@ -817,7 +911,7 @@ export function TriagemView({
                 disabled={busyId === editingItem.id}
                 onClick={async () => {
                   await handleAction(editingItem.id, "rejeitar");
-                  setEditingItem(null);
+                  closeEditModal();
                 }}
                 className="cursor-pointer text-[13px] font-medium text-[var(--status-danger)] hover:underline"
               >
@@ -827,7 +921,7 @@ export function TriagemView({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setEditingItem(null)}
+                  onClick={closeEditModal}
                   className="h-9 cursor-pointer rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   Cancelar
