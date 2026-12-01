@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
@@ -31,6 +32,10 @@ export function DashboardView({
   onOpenImport,
   onExportExcel,
 }: DashboardViewProps) {
+  const [hoveredSeg, setHoveredSeg] = useState<{
+    filial: string;
+    key: "cad" | "rev" | "rej";
+  } | null>(null);
   const totais = metrics?.totais ?? {
     recebidas: 0,
     cadastradas: 0,
@@ -499,29 +504,45 @@ export function DashboardView({
             </aside>
           </div>
 
-          {/* Bottom Business Insight: Taxa de problemas por filial */}
-          <div className="overflow-hidden rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
-            <div className="flex flex-col gap-2 border-b border-[var(--border-default)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* Bottom Business Insight: Distribuição por filial */}
+          <div className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
+            <div className="flex flex-col gap-3 rounded-t-[12px] border-b border-[var(--border-default)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-[16px] leading-[24px] font-semibold text-[var(--text-primary)]">
                   Filiais com maior taxa de problemas
                 </h2>
                 <p className="text-[13px] leading-[18px] text-[var(--text-tertiary)]">
-                  Clique em uma loja para filtrar os indicadores acima por unidade
+                  Clique em uma loja para filtrar os indicadores acima ou passe o mouse na barra para ver a proporção
                 </p>
               </div>
-              {filters.filial && filters.filial !== "ALL" && (
-                <button
-                  type="button"
-                  onClick={() => onFiltersChange({ ...filters, filial: "ALL" })}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-hover)] sm:self-auto"
-                >
-                  Mostrar todas as filiais
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-3.5 text-[12px] font-medium text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-primary)]" />
+                    Cadastradas
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-warning)]" />
+                    Revisão
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--status-danger)]" />
+                    Rejeitadas
+                  </span>
+                </div>
+                {filters.filial && filters.filial !== "ALL" && (
+                  <button
+                    type="button"
+                    onClick={() => onFiltersChange({ ...filters, filial: "ALL" })}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+                  >
+                    Mostrar todas as filiais
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto lg:overflow-visible">
               <div className="min-w-[680px]">
                 <div className="flex items-center gap-4 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] px-6 py-2.5 text-[13px] font-medium text-[var(--text-secondary)]">
                   <div className="w-[260px] shrink-0">Filial</div>
@@ -529,34 +550,63 @@ export function DashboardView({
                   <div className="w-[100px] shrink-0 text-right">Cadastradas</div>
                   <div className="w-[88px] shrink-0 text-right">Revisão</div>
                   <div className="w-[92px] shrink-0 text-right">Rejeitadas</div>
-                  <div className="flex-1 pl-4">Taxa de problema</div>
+                  <div className="flex-1 pl-4">Distribuição</div>
                 </div>
 
-                {(metrics?.errosPorFilial ?? []).map((f) => {
+                {(metrics?.errosPorFilial ?? []).map((f, rowIdx) => {
                   const isSelected = filters.filial === f.cod_filial;
-                  const barColor =
-                    f.taxaProblema >= 60
-                      ? "bg-[var(--status-danger)]"
-                      : f.taxaProblema >= 45
-                        ? "bg-[var(--status-warning)]"
-                        : "bg-[var(--brand-primary)]";
-                  const textColor =
-                    f.taxaProblema >= 60
-                      ? "text-[var(--status-danger)]"
-                      : f.taxaProblema >= 45
-                        ? "text-[var(--status-warning)]"
-                        : "text-[var(--brand-primary)]";
+                  const total = Math.max(f.recebidas, 1);
+                  const pctCad = Math.round((f.cadastradas / total) * 1000) / 10;
+                  const pctRev = Math.round((f.revisao / total) * 1000) / 10;
+                  const pctRej = Math.round((f.rejeitadas / total) * 1000) / 10;
+
+                  const segments = [
+                    {
+                      key: "cad" as const,
+                      label: "Cadastradas",
+                      count: f.cadastradas,
+                      pct: pctCad,
+                      widthPct: (f.cadastradas / total) * 100,
+                      colorClass: "bg-[var(--brand-primary)]",
+                    },
+                    {
+                      key: "rev" as const,
+                      label: "Revisão humana",
+                      count: f.revisao,
+                      pct: pctRev,
+                      widthPct: (f.revisao / total) * 100,
+                      colorClass: "bg-[var(--status-warning)]",
+                    },
+                    {
+                      key: "rej" as const,
+                      label: "Rejeitadas",
+                      count: f.rejeitadas,
+                      pct: pctRej,
+                      widthPct: (f.rejeitadas / total) * 100,
+                      colorClass: "bg-[var(--status-danger)]",
+                    },
+                  ].filter((s) => s.count > 0);
+
                   return (
-                    <button
+                    <div
                       key={f.cod_filial}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       aria-pressed={isSelected}
                       onClick={() => {
                         if (!isSelected) {
                           onFiltersChange({ ...filters, filial: f.cod_filial });
                         }
                       }}
-                      className={`flex w-full cursor-pointer items-center gap-4 border-b border-[var(--border-default)] px-6 py-3 text-left transition-[background-color] duration-150 last:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-primary)] ${
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          if (!isSelected) {
+                            onFiltersChange({ ...filters, filial: f.cod_filial });
+                          }
+                        }
+                      }}
+                      className={`flex w-full cursor-pointer items-center gap-4 border-b border-[var(--border-default)] px-6 py-3.5 text-left transition-[background-color] duration-150 last:rounded-b-[12px] last:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-primary)] ${
                         isSelected
                           ? "bg-[var(--brand-primary-tint)]"
                           : "hover:bg-[var(--bg-hover)]"
@@ -582,20 +632,66 @@ export function DashboardView({
                       <div className="w-[92px] shrink-0 text-right text-[14px] font-medium text-[var(--status-danger)] tabular-nums">
                         {f.rejeitadas}
                       </div>
-                      <div className="flex flex-1 items-center gap-3 pl-4">
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--chart-grid)]">
-                          <div
-                            className={`h-2 rounded-full ${barColor}`}
-                            style={{ width: `${f.taxaProblema}%` }}
-                          />
+                      <div className="flex flex-1 items-center pl-4">
+                        <div className="flex h-2.5 w-full items-stretch gap-[2px]">
+                          {segments.map((seg, segIdx) => {
+                            const isHovered =
+                              hoveredSeg?.filial === f.cod_filial &&
+                              hoveredSeg?.key === seg.key;
+                            const isFirst = segIdx === 0;
+                            const isLast = segIdx === segments.length - 1;
+                            const radiusClass =
+                              isFirst && isLast
+                                ? "rounded-full"
+                                : isFirst
+                                  ? "rounded-l-full"
+                                  : isLast
+                                    ? "rounded-r-full"
+                                    : "";
+                            return (
+                              <div
+                                key={seg.key}
+                                style={{ width: `${seg.widthPct}%` }}
+                                onMouseEnter={() =>
+                                  setHoveredSeg({
+                                    filial: f.cod_filial,
+                                    key: seg.key,
+                                  })
+                                }
+                                onMouseLeave={() => setHoveredSeg(null)}
+                                className={`relative h-full transition-opacity duration-150 ${seg.colorClass} ${radiusClass} ${
+                                  hoveredSeg?.filial === f.cod_filial && !isHovered
+                                    ? "opacity-45"
+                                    : "opacity-100"
+                                }`}
+                              >
+                                {isHovered && (
+                                  <div
+                                    className={`pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-[8px] bg-[#0F172A] px-2.5 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_20px_-4px_rgba(15,23,42,0.35)] ${
+                                      rowIdx === 0
+                                        ? "top-[calc(100%+8px)]"
+                                        : "bottom-[calc(100%+8px)]"
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                      <span
+                                        className={`h-2 w-2 rounded-full ${seg.colorClass}`}
+                                      />
+                                      <span className="font-semibold">
+                                        {seg.label}
+                                      </span>
+                                      <span className="text-white/80">
+                                        {formatPct(seg.pct)} ({seg.count}/{f.recebidas})
+                                      </span>
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
-                        <span
-                          className={`w-10 shrink-0 text-right text-[13px] font-semibold tabular-nums ${textColor}`}
-                        >
-                          {f.taxaProblema}%
-                        </span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
