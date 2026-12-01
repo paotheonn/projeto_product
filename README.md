@@ -1,5 +1,8 @@
 # PromoValid — Validador de Promoções com IA
 
+**Acesso público (produção):** https://promovalid.vercel.app  
+**Repositório:** https://github.com/paotheonn/projeto_product
+
 Aplicação web desenvolvida para o teste prático de **Product IA (Nível I)**: recebe a planilha semanal de promoções do time comercial (`.xlsx` ou `.csv`), valida cada linha contra o cadastro oficial de produtos e filiais no banco de dados, separa automaticamente em **Cadastradas**, **Revisão Humana** e **Rejeitadas** com explicação clara do motivo, e alimenta um **Dashboard gerencial** em tempo real.
 
 ---
