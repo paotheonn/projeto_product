@@ -17,6 +17,8 @@ build/
 .local-db/
 *.log
 .DS_Store
+next-env.d.ts
+tsconfig.tsbuildinfo
 
 # Agent local configs & non-project files
 .agents/

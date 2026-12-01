@@ -14,6 +14,7 @@ import type {
 } from "@/types/promo";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 function countByMotivo(
   arr: Array<Pick<PromocaoExcecao, "motivo_principal">>

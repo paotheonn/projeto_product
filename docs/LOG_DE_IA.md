@@ -3,7 +3,8 @@
 ## 1. Ferramentas e modelos utilizados
 * **Construção, análise de dados e código:** Google Antigravity (agente com modelo **Gemini**) com terminal integrado e execução de scripts Python/TypeScript.
 * **Prototipação visual e Design System:** **Figma MCP** (leitura inicial de tokens) e **Paper MCP** (organização do Design System *Commerza*, extração exata de tokens e desenho das telas em Light Mode), combinados com a skill `gemini-frontend-design` (`google-gemini/demolab`).
-* **IA embutida na aplicação:** **Google Gemini API** (`gemini-2.5-flash` via `@google/genai`, chave exclusiva em variável de ambiente), usada para fallback de leitura em formatos inesperados e geração do resumo executivo do lote.
+* **IA embutida na aplicação:** **Google Gemini (`gemini-3-flash-preview` via Vertex AI / `@google/genai`)**, autenticada via Service Account em variáveis de ambiente (nunca versionada no Git), usada para fallback de leitura em formatos inesperados (datas em texto, preços por extenso, nomes de cidade no lugar do código de filial, código ausente com grafia aproximada) e geração do resumo executivo do lote.
+* **Micro-interações e polimento visual:** skill `transitions.dev` (`Jakubantalik/transitions.dev`) aplicada para tokens de duração/curva, dropdowns, calendário personalizado, modais com assimetria de abertura/fechamento, abas deslizantes, tooltip viajante e estado pulsante de análise por IA.
 
 ---
 
@@ -33,10 +34,10 @@
 * **Como percebi:** ao revisar as regras antes de pensar nas telas, vi que um corte fixo de `50%` era arbitrário e perguntei o que exatamente significava a regra de duração na base.
 * **O que fiz:** simplifiquei e fortaleci a regra de negócio — **qualquer** preço abaixo do custo vai para **Revisão Humana** (no formato *"tem certeza?"*), e qualquer promoção com duração **acima de 30 dias** também passa por revisão humana.
 
-### Episódio 4 — Fluxo incompleto na Revisão Humana e na tela de Importação
-* **O que aconteceu:** ao testar a aplicação funcionando localmente, notei três atritos práticos: (1) na fila de Revisão Humana só existiam `Aprovar` e `Rejeitar` sem opção de corrigir um preço digitado errado (ex.: `R$ 1,71` em vez de `R$ 11,71`) antes de aprovar; (2) o campo de data de referência ocupava destaque demais acima do upload; e (3) após subir uma planilha, faltava uma tela dedicada de **Resumo da importação** antes de ir para a triagem.
-* **Como percebi:** navegação real em `localhost:3000` clicando como um analista comercial.
-* **O que fiz:** adicionamos o modal **Corrigir promoção** na Revisão Humana (com recálculo ao vivo de margem e desconto antes de salvar e aprovar), recolhemos a data-base para um ajuste discreto sob demanda, criamos a tela de **Resumo da importação** (acessível logo após o envio ou clicando em qualquer arquivo enviado) e incluímos exclusão de envios duplicados de teste.
+### Episódio 4 — Fluxo incompleto na Revisão Humana, seletores nativos e gravação precipitada na importação
+* **O que aconteceu:** ao testar a aplicação funcionando localmente, notei atritos importantes de uso real: (1) na Revisão Humana faltava opção de corrigir um preço digitado errado antes de aprovar; (2) ao enviar uma planilha, ela já gravava direto no banco sem prévia editável (gerando envios duplicados em testes); (3) os seletores de filtro e data ainda eram nativos do navegador; e (4) uma animação CSS (`transform`/`filter`) chegou a prender o fundo escuro do modal dentro da área central em vez de cobrir a tela inteira.
+* **Como percebi:** navegação prática tela a tela em `localhost:3000`, inspecionando cada interação e capturando prints dos problemas.
+* **O que fiz:** criei o modal **Corrigir promoção** com recálculo ao vivo de margem, separei a importação em **Pré-análise (modal) → Revisar antes de importar (prévia editável sem gravar ainda) → Confirmar importação**, substituí todos os `<select>` e `<input type="date">` por componentes personalizados com `transitions.dev`, corrigi os modais com `createPortal(..., document.body)` e validei a IA real no Vertex AI usando planilhas de teste criadas em `Dados/testes/`.
 
 ---
 

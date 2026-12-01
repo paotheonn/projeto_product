@@ -8,7 +8,7 @@ Aplicação web desenvolvida para o teste prático de **Product IA (Nível I)**:
 
 Toda semana o time comercial envia uma planilha de promoções que antes era digitada manualmente no ERP. O **PromoValid** substitui o trabalho repetitivo e reduz erros financeiros seguindo 4 etapas:
 
-1. **Importação (`.xlsx` ou `.csv`):** o usuário envia a planilha na aba **Importar planilha**, informa a data de referência (padrão `30/11/2026`), confere a pré-visualização das primeiras linhas e dispara a validação.
+1. **Importação assistida em 2 etapas (`.xlsx` ou `.csv`):** ao selecionar ou arrastar a planilha, abre um modal de **Pré-análise** indicando quantas linhas têm formato fora do padrão para a IA. Ao clicar em **Analisar com IA**, o motor gera uma **prévia editável antes de gravar no banco**, permitindo corrigir valores, aprovar ou rejeitar itens na hora — ou descartar tudo sem alterar o banco.
 2. **Normalização automática (regra fixa):** antes de rejeitar qualquer linha, o motor limpa automaticamente sujeiras de digitação:
    - Espaços sobrando no código do produto (`" 1010 "` → `"1010"`).
    - Código de filial em minúsculo (`"f04"` → `"F04"`).
@@ -16,10 +16,10 @@ Toda semana o time comercial envia uma planilha de promoções que antes era dig
    - Datas brasileiras (`"13/12/2026"` → `"2026-12-13"`) e datas seriais do Excel.
 3. **Classificação em 3 baldes (com precedência `Rejeitada > Revisão Humana > Cadastrada`):**
    - **Cadastradas (automático → ERP):** produto e filial ativos, descrição compatível, preço entre custo e valor atual, duração de até 30 dias, sem duplicata nem sobreposição. *(No CSV de referência: **76 linhas**, sendo 52 limpas e 24 recuperadas pela normalização.)*
-   - **Revisão Humana (*"tem certeza?"*):** casos de risco comercial ou ambiguidade onde a máquina nunca decide sozinha — **qualquer** preço abaixo do custo, sobreposição de vigência na mesma loja, divergência entre código e descrição, vigência acima de 30 dias, código vazio com correspondência no catálogo (`P-103` → `1058`), início retroativo ainda vigente ou campo interpretado pela IA. Na tela de **Triagem**, o gestor pode **Aprovar** (grava no ERP) ou **Rejeitar** cada item. *(No CSV de referência: **28 linhas**.)*
+   - **Revisão Humana (*"tem certeza?"*):** casos de risco comercial ou ambiguidade onde a máquina nunca decide sozinha — **qualquer** preço abaixo do custo, sobreposição de vigência na mesma loja, divergência entre código e descrição, vigência acima de 30 dias, código vazio com correspondência no catálogo (`P-103` → `1058`), início retroativo ainda vigente ou campo interpretado pela IA. Na prévia e na tela de **Triagem**, o gestor pode **Corrigir** (com recálculo de desconto e margem ao vivo), **Aprovar** ou **Rejeitar** cada item. *(No CSV de referência: **28 linhas**.)*
    - **Rejeitadas (bloqueio automático):** campos obrigatórios vazios, produto inexistente, filial inexistente ou encerrada (`F07`, `F08`), preço maior ou igual ao atual, data final anterior à inicial, promoção já vencida ou duplicata exata (no mesmo arquivo ou já ativa no ERP). *(No CSV de referência: **46 linhas**.)*
    - **Fechamento exato:** `76 + 28 + 46 = 150 linhas`.
-4. **Dashboard e Exportação:** indicadores calculados diretamente do banco de dados, com filtros combináveis por **filial**, **produto**, **período** e **planilha**, gráfico de rejeições por motivo, insights de negócio (**filiais com maior taxa de problemas** e **desconto médio por categoria**) e exportação em **Excel (`.xlsx`)**.
+4. **Dashboard e Exportação:** indicadores calculados diretamente do banco de dados, com filtros combináveis por **filial**, **produto** (com busca interna), **período** e **planilha**, gráfico de rejeições por motivo, insights de negócio (**distribuição 100% empilhada por filial com tooltip interativo** e **desconto médio por categoria**), resumo executivo gerado por IA e exportação em **Excel (`.xlsx`)**.
 
 ---
 
@@ -74,8 +74,14 @@ Acesse [http://localhost:3000](http://localhost:3000).
 ### Variáveis de ambiente (`.env.example`)
 * `NEXT_PUBLIC_SUPABASE_URL` — URL do seu projeto Supabase
 * `SUPABASE_SERVICE_ROLE_KEY` — chave service role (usada apenas nas API Routes do servidor)
-* `GEMINI_API_KEY` — chave da Gemini API (opcional; há fallback determinístico)
-* `GEMINI_MODEL` — padrão `gemini-2.5-flash`
+* `GCP_SERVICE_ACCOUNT_JSON` *(produção / Vercel)* ou `GOOGLE_APPLICATION_CREDENTIALS` *(local)* — credenciais da Service Account Google Cloud para **Vertex AI** (`gemini-3-flash-preview`, `GCP_LOCATION=global`)
+* `GEMINI_API_KEY` *(alternativa opcional via Google AI Studio)* — caso prefira autenticar por chave de API direta
+* `GEMINI_MODEL` — padrão `gemini-3-flash-preview` no Vertex AI (`gemini-2.5-flash` via API Key)
+
+### Arquivos de teste prontos (`Dados/testes/`)
+* `Dados/testes/teste_completo_ia.xlsx` — planilha Excel de 12 linhas que aciona regras fixas, fallback real da IA (preço por extenso, datas em texto, cidade no lugar do código de filial e código ausente com abreviação), revisão humana e bloqueios.
+* `Dados/testes/teste_semana_excel.xlsx` — versão `.xlsx` das 150 linhas oficiais da semana.
+* `Dados/testes/teste_nova_semana_limpa.csv` — lote adicional em fev/2027 para testar múltiplos envios e filtros por planilha.
 
 ---
 
