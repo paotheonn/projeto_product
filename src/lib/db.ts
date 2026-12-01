@@ -269,9 +269,43 @@ export async function saveImportBatch(params: {
   return lote as LoteImportacao;
 }
 
+export interface ReviewEdits {
+  cod_produto?: string;
+  preco_promocional?: number;
+  data_inicio?: string;
+  data_fim?: string;
+}
+
+function diffDaysIso(startIso: string, endIso: string): number {
+  const [y1, m1, d1] = startIso.split("-").map(Number);
+  const [y2, m2, d2] = endIso.split("-").map(Number);
+  const ms = Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1);
+  return Math.round(ms / 86400000);
+}
+
+export async function deleteLote(loteId: string): Promise<void> {
+  if (!isSupabaseConfigured()) {
+    const store = readLocalStore();
+    store.lotes = store.lotes.filter((l) => l.id !== loteId);
+    store.promocoes_cadastradas = store.promocoes_cadastradas.filter(
+      (c) => c.lote_id !== loteId
+    );
+    store.promocoes_excecoes = store.promocoes_excecoes.filter(
+      (e) => e.lote_id !== loteId
+    );
+    writeLocalStore(store);
+    return;
+  }
+
+  const sb = getSupabase();
+  const { error } = await sb.from("lotes").delete().eq("id", loteId);
+  if (error) throw new Error(error.message);
+}
+
 export async function resolveReviewItem(
   excecaoId: string,
-  acao: "aprovar" | "rejeitar"
+  acao: "aprovar" | "rejeitar",
+  edits?: ReviewEdits
 ): Promise<{ status: "CADASTRADA" | "REJEITADA" }> {
   if (!isSupabaseConfigured()) {
     const store = readLocalStore();
@@ -294,19 +328,39 @@ export async function resolveReviewItem(
       return { status: "REJEITADA" };
     }
 
-    const codFinal = item.cod_produto || item.cod_produto_sugerido;
+    const codFinal =
+      edits?.cod_produto?.trim() || item.cod_produto || item.cod_produto_sugerido;
+    const precoFinal =
+      edits?.preco_promocional !== undefined && Number.isFinite(edits.preco_promocional)
+        ? Math.round(edits.preco_promocional * 100) / 100
+        : item.preco_promocional;
+    const dataIniFinal = edits?.data_inicio?.trim() || item.data_inicio;
+    const dataFimFinal = edits?.data_fim?.trim() || item.data_fim;
+
     const prod = store.produtos.find((p) => p.cod_produto === codFinal);
     const fil = store.filiais.find((f) => f.cod_filial === item.cod_filial);
-    if (!prod || !fil || item.preco_promocional === null || !item.data_inicio || !item.data_fim) {
+    if (!prod || !fil || precoFinal === null || precoFinal <= 0 || !dataIniFinal || !dataFimFinal) {
       throw new Error(
-        "Dados insuficientes para aprovar esta promoção no cadastro."
+        "Dados inválidos ou incompletos para aprovar esta promoção."
       );
     }
+    const duracaoFinal = diffDaysIso(dataIniFinal, dataFimFinal);
+    if (duracaoFinal < 0) {
+      throw new Error("A data final não pode ser anterior à data de início.");
+    }
+
+    const wasEdited = Boolean(
+      (edits?.cod_produto && edits.cod_produto !== item.cod_produto) ||
+        (edits?.preco_promocional !== undefined &&
+          edits.preco_promocional !== item.preco_promocional) ||
+        (edits?.data_inicio && edits.data_inicio !== item.data_inicio) ||
+        (edits?.data_fim && edits.data_fim !== item.data_fim)
+    );
 
     const descontoPct =
-      Math.round((1 - item.preco_promocional / prod.preco_atual) * 1000) / 10;
+      Math.round((1 - precoFinal / prod.preco_atual) * 1000) / 10;
     const margemPct =
-      Math.round(((item.preco_promocional - prod.custo) / item.preco_promocional) * 1000) / 10;
+      Math.round(((precoFinal - prod.custo) / precoFinal) * 1000) / 10;
 
     store.promocoes_cadastradas.push({
       id: crypto.randomUUID(),
@@ -319,17 +373,19 @@ export async function resolveReviewItem(
       nome_filial: fil.nome,
       preco_atual: prod.preco_atual,
       custo: prod.custo,
-      preco_promocional: item.preco_promocional,
+      preco_promocional: precoFinal,
       desconto_pct: descontoPct,
       margem_pct: margemPct,
-      data_inicio: item.data_inicio,
-      data_fim: item.data_fim,
-      duracao_dias: item.duracao_dias ?? 0,
+      data_inicio: dataIniFinal,
+      data_fim: dataFimFinal,
+      duracao_dias: duracaoFinal,
       solicitante: item.solicitante,
       foi_normalizada: item.normalizacoes.length > 0,
       normalizacoes: item.normalizacoes,
       origem_aprovacao: "revisao_humana",
-      motivo_aprovacao: `Aprovada manualmente na revisão (${item.motivo_principal}).`,
+      motivo_aprovacao: wasEdited
+        ? `Corrigida e aprovada na revisão (${item.motivo_principal}).`
+        : `Aprovada manualmente na revisão (${item.motivo_principal}).`,
       criado_em: new Date().toISOString(),
     });
 
@@ -381,20 +437,42 @@ export async function resolveReviewItem(
     return { status: "REJEITADA" };
   }
 
-  const codFinal = item.cod_produto || item.cod_produto_sugerido;
+  const codFinal =
+    edits?.cod_produto?.trim() || item.cod_produto || item.cod_produto_sugerido;
+  const precoFinal =
+    edits?.preco_promocional !== undefined && Number.isFinite(edits.preco_promocional)
+      ? Math.round(edits.preco_promocional * 100) / 100
+      : item.preco_promocional !== null
+        ? Number(item.preco_promocional)
+        : null;
+  const dataIniFinal = edits?.data_inicio?.trim() || item.data_inicio;
+  const dataFimFinal = edits?.data_fim?.trim() || item.data_fim;
+
   const [{ data: prod }, { data: fil }] = await Promise.all([
     sb.from("produtos").select("*").eq("cod_produto", codFinal).single(),
     sb.from("filiais").select("*").eq("cod_filial", item.cod_filial).single(),
   ]);
-  if (!prod || !fil || item.preco_promocional === null || !item.data_inicio || !item.data_fim) {
-    throw new Error("Dados insuficientes para aprovar esta promoção.");
+  if (!prod || !fil || precoFinal === null || precoFinal <= 0 || !dataIniFinal || !dataFimFinal) {
+    throw new Error("Dados inválidos ou incompletos para aprovar esta promoção.");
   }
 
-  const precoPromo = Number(item.preco_promocional);
+  const duracaoFinal = diffDaysIso(dataIniFinal, dataFimFinal);
+  if (duracaoFinal < 0) {
+    throw new Error("A data final não pode ser anterior à data de início.");
+  }
+
+  const wasEdited = Boolean(
+    (edits?.cod_produto && edits.cod_produto !== item.cod_produto) ||
+      (edits?.preco_promocional !== undefined &&
+        edits.preco_promocional !== Number(item.preco_promocional)) ||
+      (edits?.data_inicio && edits.data_inicio !== item.data_inicio) ||
+      (edits?.data_fim && edits.data_fim !== item.data_fim)
+  );
+
   const precoAtual = Number(prod.preco_atual);
   const custo = Number(prod.custo);
-  const descontoPct = Math.round((1 - precoPromo / precoAtual) * 1000) / 10;
-  const margemPct = Math.round(((precoPromo - custo) / precoPromo) * 1000) / 10;
+  const descontoPct = Math.round((1 - precoFinal / precoAtual) * 1000) / 10;
+  const margemPct = Math.round(((precoFinal - custo) / precoFinal) * 1000) / 10;
 
   const { error: insErr } = await sb.from("promocoes_cadastradas").insert({
     lote_id: item.lote_id,
@@ -406,17 +484,19 @@ export async function resolveReviewItem(
     nome_filial: fil.nome,
     preco_atual: precoAtual,
     custo,
-    preco_promocional: precoPromo,
+    preco_promocional: precoFinal,
     desconto_pct: descontoPct,
     margem_pct: margemPct,
-    data_inicio: item.data_inicio,
-    data_fim: item.data_fim,
-    duracao_dias: item.duracao_dias ?? 0,
+    data_inicio: dataIniFinal,
+    data_fim: dataFimFinal,
+    duracao_dias: duracaoFinal,
     solicitante: item.solicitante,
     foi_normalizada: Array.isArray(item.normalizacoes) && item.normalizacoes.length > 0,
     normalizacoes: item.normalizacoes || [],
     origem_aprovacao: "revisao_humana",
-    motivo_aprovacao: `Aprovada manualmente na revisão (${item.motivo_principal}).`,
+    motivo_aprovacao: wasEdited
+      ? `Corrigida e aprovada na revisão (${item.motivo_principal}).`
+      : `Aprovada manualmente na revisão (${item.motivo_principal}).`,
   });
   if (insErr) throw new Error(insErr.message);
 

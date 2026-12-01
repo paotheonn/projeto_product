@@ -15,6 +15,7 @@ import type {
   PromocaoCadastrada,
   PromocaoExcecao,
 } from "@/types/promo";
+import type { ReviewEdits } from "@/lib/db";
 import { DashboardView } from "./DashboardView";
 import { ImportView } from "./ImportView";
 import { TriagemView, type TriagemTab } from "./TriagemView";
@@ -89,12 +90,13 @@ export function PromoWorkspace() {
 
   const handleResolveReview = async (
     id: string,
-    acao: "aprovar" | "rejeitar"
+    acao: "aprovar" | "rejeitar",
+    edits?: ReviewEdits
   ) => {
     const res = await fetch(`/api/revisao/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ acao }),
+      body: JSON.stringify({ acao, edits }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -103,7 +105,9 @@ export function PromoWorkspace() {
     }
     showToast(
       acao === "aprovar"
-        ? "Promoção aprovada e gravada no cadastro."
+        ? edits
+          ? "Promoção corrigida e aprovada no ERP."
+          : "Promoção aprovada e gravada no ERP."
         : "Promoção movida para rejeitadas."
     );
     await Promise.all([
@@ -112,10 +116,30 @@ export function PromoWorkspace() {
     ]);
   };
 
-  const handleExportExcel = (tab: "all" | TriagemTab = "all") => {
+  const handleDeleteLote = async (loteId: string) => {
+    const res = await fetch(`/api/lotes/${loteId}`, { method: "DELETE" });
+    if (!res.ok) {
+      showToast("Não foi possível remover o envio.");
+      return;
+    }
+    const nextFilters =
+      filters.loteId === loteId ? { ...filters, loteId: undefined } : filters;
+    setFilters(nextFilters);
+    showToast("Envio removido do histórico.");
+    await Promise.all([
+      fetchDashboard(nextFilters),
+      fetchTriagem(nextFilters.loteId),
+    ]);
+  };
+
+  const handleExportExcel = (
+    tab: "all" | TriagemTab = "all",
+    explicitLoteId?: string
+  ) => {
     const qs = new URLSearchParams({ tab });
-    if (filters.loteId && filters.loteId !== "ALL") {
-      qs.set("loteId", filters.loteId);
+    const targetLote = explicitLoteId ?? filters.loteId;
+    if (targetLote && targetLote !== "ALL") {
+      qs.set("loteId", targetLote);
     }
     window.location.href = `/api/exportar?${qs.toString()}`;
   };
@@ -134,9 +158,14 @@ export function PromoWorkspace() {
 
   const handleSelectLoteAndOpen = (
     loteId: string,
-    target: "dashboard" | "triagem"
+    target: "dashboard" | "triagem",
+    tab?: TriagemTab
   ) => {
     setFilters({ loteId });
+    if (tab) {
+      setTriagemTab(tab);
+      setMotivoFilter("ALL");
+    }
     setView(target);
   };
 
@@ -160,7 +189,6 @@ export function PromoWorkspace() {
 
   const renderSidebarContent = () => (
     <div className="flex flex-col gap-5">
-      {/* Brand */}
       <div className="flex items-center gap-2.5 px-2 py-1">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--brand-primary)]">
           <Tag className="h-[18px] w-[18px] stroke-[1.9] text-white" />
@@ -170,7 +198,6 @@ export function PromoWorkspace() {
         </span>
       </div>
 
-      {/* Workspace summary */}
       <div className="flex flex-col gap-0.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2.5">
         <span className="text-[13px] font-semibold text-[var(--text-primary)]">
           Atacado Distribuidor
@@ -180,7 +207,6 @@ export function PromoWorkspace() {
         </span>
       </div>
 
-      {/* Primary Navigation (Dashboard -> Triagem -> Importar planilha) */}
       <nav aria-label="Navegação principal" className="flex flex-col gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -223,12 +249,10 @@ export function PromoWorkspace() {
 
   return (
     <div className="flex min-h-screen w-full bg-[var(--bg-canvas)]">
-      {/* Desktop Sidebar (248px Commerza spec) */}
       <aside className="hidden w-[248px] shrink-0 border-r border-[var(--border-default)] bg-[var(--bg-surface)] p-4 lg:flex lg:flex-col">
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -251,9 +275,7 @@ export function PromoWorkspace() {
         </div>
       )}
 
-      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar */}
         <header className="flex h-16 items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-4 lg:hidden">
           <div className="flex items-center gap-2.5">
             <button
@@ -279,7 +301,6 @@ export function PromoWorkspace() {
           )}
         </header>
 
-        {/* Main Content (32px desktop padding per Commerza spec) */}
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {view === "dashboard" && (
             <DashboardView
@@ -298,6 +319,7 @@ export function PromoWorkspace() {
               cadastradas={cadastradas}
               revisao={revisao}
               rejeitadas={rejeitadas}
+              produtos={metrics?.produtos ?? []}
               activeTab={triagemTab}
               onTabChange={setTriagemTab}
               motivoFilter={motivoFilter}
@@ -311,14 +333,18 @@ export function PromoWorkspace() {
           {view === "importar" && (
             <ImportView
               lotes={metrics?.lotes ?? []}
+              cadastradas={cadastradas}
+              revisao={revisao}
+              rejeitadas={rejeitadas}
               onImportSuccess={handleImportSuccess}
+              onDeleteLote={handleDeleteLote}
               onSelectLoteAndOpen={handleSelectLoteAndOpen}
+              onExportExcel={(loteId) => handleExportExcel("all", loteId)}
             />
           )}
         </main>
       </div>
 
-      {/* Feedback Toast */}
       {toast && (
         <div
           role="status"

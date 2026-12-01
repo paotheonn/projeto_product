@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveReviewItem } from "@/lib/db";
+import { resolveReviewItem, type ReviewEdits } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -9,14 +9,17 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
-    const body = (await req.json()) as { acao?: "aprovar" | "rejeitar" };
+    const body = (await req.json()) as {
+      acao?: "aprovar" | "rejeitar";
+      edits?: ReviewEdits;
+    };
     if (body.acao !== "aprovar" && body.acao !== "rejeitar") {
       return NextResponse.json(
         { error: "Informe a ação: aprovar ou rejeitar." },
         { status: 400 }
       );
     }
-    const result = await resolveReviewItem(id, body.acao);
+    const result = await resolveReviewItem(id, body.acao, body.edits);
     return NextResponse.json(result);
   } catch (err) {
     const msg =

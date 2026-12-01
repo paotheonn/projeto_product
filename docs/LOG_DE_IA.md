@@ -33,6 +33,11 @@
 * **Como percebi:** ao revisar as regras antes de pensar nas telas, vi que um corte fixo de `50%` era arbitrário e perguntei o que exatamente significava a regra de duração na base.
 * **O que fiz:** simplifiquei e fortaleci a regra de negócio — **qualquer** preço abaixo do custo vai para **Revisão Humana** (no formato *"tem certeza?"*), e qualquer promoção com duração **acima de 30 dias** também passa por revisão humana.
 
+### Episódio 4 — Fluxo incompleto na Revisão Humana e na tela de Importação
+* **O que aconteceu:** ao testar a aplicação funcionando localmente, notei três atritos práticos: (1) na fila de Revisão Humana só existiam `Aprovar` e `Rejeitar` sem opção de corrigir um preço digitado errado (ex.: `R$ 1,71` em vez de `R$ 11,71`) antes de aprovar; (2) o campo de data de referência ocupava destaque demais acima do upload; e (3) após subir uma planilha, faltava uma tela dedicada de **Resumo da importação** antes de ir para a triagem.
+* **Como percebi:** navegação real em `localhost:3000` clicando como um analista comercial.
+* **O que fiz:** adicionamos o modal **Corrigir promoção** na Revisão Humana (com recálculo ao vivo de margem e desconto antes de salvar e aprovar), recolhemos a data-base para um ajuste discreto sob demanda, criamos a tela de **Resumo da importação** (acessível logo após o envio ou clicando em qualquer arquivo enviado) e incluímos exclusão de envios duplicados de teste.
+
 ---
 
 ## 4. O que foi validado manualmente

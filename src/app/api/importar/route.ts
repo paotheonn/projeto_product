@@ -144,14 +144,20 @@ export async function POST(req: NextRequest) {
       .map((v) => ({ nome: v.nome, taxa: Math.round((v.prob / v.total) * 100) }))
       .sort((a, b) => b.taxa - a.taxa)[0] ?? null;
 
+    const topRejeicoes = countBy(rejeitadas);
+    const topRevisoes = countBy(revisao);
+    const totalNormalizadas = engineRes.cadastradas.filter(
+      (c) => c.foi_normalizada
+    ).length;
+
     const resumoIa = await generateBatchSummaryWithAI({
       nomeArquivo,
       recebidas: rawRows.length,
       cadastradas: engineRes.cadastradas.length,
       revisao: revisao.length,
       rejeitadas: rejeitadas.length,
-      topMotivosRejeicao: countBy(rejeitadas).slice(0, 3),
-      topMotivosRevisao: countBy(revisao).slice(0, 3),
+      topMotivosRejeicao: topRejeicoes.slice(0, 3),
+      topMotivosRevisao: topRevisoes.slice(0, 3),
       filialMaisErros: worstFil,
     });
 
@@ -170,7 +176,11 @@ export async function POST(req: NextRequest) {
         cadastradas: engineRes.cadastradas.length,
         revisao: revisao.length,
         rejeitadas: rejeitadas.length,
+        normalizadas: totalNormalizadas,
       },
+      resumoIa,
+      topRejeicoes,
+      topRevisoes,
     });
   } catch (err) {
     const msg =
