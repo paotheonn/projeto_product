@@ -445,7 +445,7 @@ export function TriagemView({
                     return (
                       <div
                         key={e.id}
-                        className="flex items-center gap-3 border-b border-[var(--border-default)] px-5 py-3.5 last:border-b-0"
+                        className="flex min-h-[96px] items-start gap-3 border-b border-[var(--border-default)] px-5 py-3.5 transition-colors duration-100 last:border-b-0 hover:bg-[var(--bg-hover)]"
                       >
                         <div className="flex w-[190px] shrink-0 flex-col gap-0.5">
                           <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
@@ -538,13 +538,16 @@ export function TriagemView({
                               </span>
                             )}
                           </div>
-                          <p className="text-[13px] leading-[19px] text-[var(--text-secondary)]">
+                          <p
+                            title={e.explicacao_ia}
+                            className="line-clamp-2 text-[13px] leading-[19px] text-[var(--text-secondary)]"
+                          >
                             {e.explicacao_ia}
                           </p>
                         </div>
 
                         {isReview && (
-                          <div className="flex w-[216px] shrink-0 items-center justify-end gap-1.5">
+                          <div className="flex w-[216px] shrink-0 items-center justify-end gap-1.5 pt-0.5">
                             <button
                               type="button"
                               title="Corrigir valor, produto ou data antes de aprovar"

@@ -951,7 +951,7 @@ export function ImportView({
                         return (
                           <div
                             key={item._tempId}
-                            className="flex items-center gap-4 border-b border-[var(--border-default)] px-5 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-hover)]"
+                            className="flex min-h-[96px] items-start gap-4 border-b border-[var(--border-default)] px-5 py-3.5 transition-colors duration-100 last:border-b-0 hover:bg-[var(--bg-hover)]"
                           >
                             <div className="flex w-[210px] shrink-0 flex-col gap-0.5">
                               <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
@@ -1028,12 +1028,15 @@ export function ImportView({
                                   </span>
                                 );
                               })()}
-                              <p className="text-[13px] leading-[18px] text-[var(--text-secondary)]">
+                              <p
+                                title={item.explicacao_ia}
+                                className="line-clamp-2 text-[13px] leading-[18px] text-[var(--text-secondary)]"
+                              >
                                 {item.explicacao_ia}
                               </p>
                             </div>
 
-                            <div className="flex w-[228px] shrink-0 items-center justify-end gap-1.5">
+                            <div className="flex w-[228px] shrink-0 items-center justify-end gap-1.5 pt-0.5">
                               <button
                                 type="button"
                                 title="Corrigir preço, produto ou data"
@@ -1155,7 +1158,7 @@ export function ImportView({
                       .map((item) => (
                         <div
                           key={item._tempId}
-                          className="flex items-center gap-4 border-b border-[var(--border-default)] px-5 py-3.5 last:border-b-0 hover:bg-[var(--bg-hover)]"
+                          className="flex min-h-[92px] items-start gap-4 border-b border-[var(--border-default)] px-5 py-3.5 transition-colors duration-100 last:border-b-0 hover:bg-[var(--bg-hover)]"
                         >
                           <div className="flex w-[220px] shrink-0 flex-col gap-0.5">
                             <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
@@ -1181,7 +1184,10 @@ export function ImportView({
                               <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-danger)]" />
                               {item.motivo_principal}
                             </span>
-                            <p className="text-[13px] leading-[18px] text-[var(--text-secondary)]">
+                            <p
+                              title={item.explicacao_ia}
+                              className="line-clamp-2 text-[13px] leading-[18px] text-[var(--text-secondary)]"
+                            >
                               {item.explicacao_ia}
                             </p>
                           </div>
