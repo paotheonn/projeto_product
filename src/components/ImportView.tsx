@@ -824,14 +824,12 @@ export function ImportView({
             <div className="flex flex-col gap-5 p-5">
               {staged.resumoIa && (
                 <div className="flex flex-col gap-1.5 rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3.5">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
-                      <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
-                    </span>
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 stroke-[2] text-[var(--brand-primary)]" />
                     <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                       Diagnóstico rápido da planilha
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-[var(--brand-primary-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)]">
+                    <span className="inline-flex items-center rounded-full border border-[var(--brand-primary)]/20 bg-[var(--brand-primary-tint)] px-1.5 py-px text-[11px] leading-[16px] font-semibold text-[var(--brand-primary)]">
                       IA
                     </span>
                   </div>
@@ -1609,14 +1607,12 @@ export function ImportView({
         {/* Executive Summary */}
         {savedSummary.resumoIa && (
           <div className="flex flex-col gap-1.5 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-5 py-4">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--brand-primary-tint)] text-[var(--brand-primary)]">
-                <Sparkles className="h-3.5 w-3.5 stroke-[2]" />
-              </span>
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 stroke-[2] text-[var(--brand-primary)]" />
               <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                 Diagnóstico rápido da planilha
               </span>
-              <span className="inline-flex items-center rounded-full bg-[var(--brand-primary-tint)] px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)]">
+              <span className="inline-flex items-center rounded-full border border-[var(--brand-primary)]/20 bg-[var(--brand-primary-tint)] px-1.5 py-px text-[11px] leading-[16px] font-semibold text-[var(--brand-primary)]">
                 IA
               </span>
             </div>
