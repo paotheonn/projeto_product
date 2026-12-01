@@ -23,11 +23,17 @@ interface LocalStore {
 
 const LOCAL_DB_PATH = path.join(process.cwd(), ".local-db", "store.json");
 
-export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+function getSupabaseKey(): string {
+  return (
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    ""
   );
+}
+
+export function isSupabaseConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && getSupabaseKey());
 }
 
 let cachedSupabase: SupabaseClient | null = null;
@@ -35,7 +41,7 @@ function getSupabase(): SupabaseClient {
   if (!cachedSupabase) {
     cachedSupabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),
-      process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
+      getSupabaseKey(),
       { auth: { persistSession: false } }
     );
   }
