@@ -62,11 +62,9 @@ export function AiAnalyzingState({ compact = false }: AiAnalyzingStateProps) {
                 <i
                   key={i}
                   className={CORNERS.has(i) ? "is-gap" : undefined}
-                  style={
-                    {
-                      "--d": String(Math.round(order * (1200 / 16))),
-                    } as React.CSSProperties
-                  }
+                  style={{
+                    animationDelay: `${Math.round(order * (1100 / 16))}ms`,
+                  }}
                 />
               ))}
             </div>
@@ -119,11 +117,9 @@ export function AiAnalyzingState({ compact = false }: AiAnalyzingStateProps) {
               <i
                 key={i}
                 className={CORNERS.has(i) ? "is-gap" : undefined}
-                style={
-                  {
-                    "--d": String(Math.round(order * (1200 / 16))),
-                  } as React.CSSProperties
-                }
+                style={{
+                  animationDelay: `${Math.round(order * (1100 / 16))}ms`,
+                }}
               />
             ))}
           </div>

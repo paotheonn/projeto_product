@@ -406,24 +406,34 @@
 /* ── 31 · Matrix dot loader ────────────────────────────────────────────── */
 .t-matrix {
   display: grid;
-  grid-template-columns: repeat(4, 3px);
-  grid-auto-rows: 3px;
+  grid-template-columns: repeat(4, 3.5px);
+  grid-auto-rows: 3.5px;
   gap: 2.5px;
 }
 .t-matrix i {
   display: block;
   border-radius: 9999px;
-  background: var(--matrix-base);
-  animation: t-matrix-pulse var(--matrix-cycle) var(--matrix-ease) infinite;
-  animation-delay: calc(var(--d, 0) * 1ms);
+  background-color: #184fa8;
+  opacity: 0.2;
+  animation-name: t-matrix-pulse;
+  animation-duration: 1100ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: opacity, transform;
 }
 .t-matrix i.is-gap {
   visibility: hidden;
   animation: none;
 }
 @keyframes t-matrix-pulse {
-  0%, 45%, 100% { background-color: var(--matrix-base); }
-  15%           { background-color: var(--matrix-active); }
+  0%, 48%, 100% {
+    opacity: 0.18;
+    transform: scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
 }
 
 /* ── Pulsing AI Sparkles Orb ───────────────────────────────────────────── */
@@ -437,25 +447,31 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 1.5px solid var(--brand-primary);
+  border: 1.5px solid #184fa8;
   opacity: 0;
   pointer-events: none;
-  animation: t-ai-ring-pulse 1800ms var(--ease-smooth-out) infinite;
+  animation-name: t-ai-ring-pulse;
+  animation-duration: 1800ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-iteration-count: infinite;
 }
 .t-ai-orb-ring-2 {
   animation-delay: 650ms;
 }
 .t-ai-orb-icon {
-  animation: t-ai-breathe 1800ms var(--ease-in-out) infinite;
+  animation-name: t-ai-breathe;
+  animation-duration: 1800ms;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
 @keyframes t-ai-ring-pulse {
-  0%   { transform: scale(0.95); opacity: 0.55; }
-  75%  { transform: scale(1.65); opacity: 0; }
-  100% { transform: scale(1.65); opacity: 0; }
+  0%   { transform: scale(0.95); opacity: 0.6; }
+  75%  { transform: scale(1.7); opacity: 0; }
+  100% { transform: scale(1.7); opacity: 0; }
 }
 @keyframes t-ai-breathe {
   0%, 100% { transform: scale(1) rotate(0deg); }
-  50%      { transform: scale(1.12) rotate(8deg); }
+  50%      { transform: scale(1.14) rotate(10deg); }
 }
 
 /* ── Accessibility guard (required by transitions.dev) ─────────────────── */
